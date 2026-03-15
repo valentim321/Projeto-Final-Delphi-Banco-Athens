@@ -1,0 +1,17 @@
+unit Model.SubTarefa;
+
+interface
+
+type
+  TSubTarefaModel = class
+  private
+    FDescricao: string;
+    FCategoria: string;
+  public
+    property Descricao: string read FDescricao write FDescricao;
+    property Categoria: string read FCategoria write FCategoria;
+  end;
+
+implementation
+
+end.

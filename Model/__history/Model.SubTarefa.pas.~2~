@@ -1,0 +1,13 @@
+unit Model.SubTarefa;
+
+interface
+
+type
+  TSubTarefaModel = class
+  private
+  public
+  end;
+
+implementation
+
+end.

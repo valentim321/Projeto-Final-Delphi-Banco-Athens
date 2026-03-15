@@ -1,0 +1,88 @@
+object dtmPrincipal: TdtmPrincipal
+  OnCreate = DataModuleCreate
+  Height = 351
+  Width = 408
+  object dtsTarefa: TDataSource
+    DataSet = fdTableTarefa
+    Left = 43
+    Top = 187
+  end
+  object fdConnection: TFDConnection
+    Params.Strings = (
+      'Database=tarefasdb'
+      'User_Name=postgres'
+      'Password=senha'
+      'DriverID=pG')
+    Connected = True
+    Left = 43
+    Top = 27
+  end
+  object fdDriverLink: TFDPhysPgDriverLink
+    VendorLib = 'C:\Program Files (x86)\PostgreSQL\psqlODBC\bin\libpq.dll'
+    Left = 155
+    Top = 27
+  end
+  object fdTableTarefa: TFDTable
+    Active = True
+    IndexFieldNames = 'id'
+    Connection = fdConnection
+    ResourceOptions.AssignedValues = [rvEscapeExpand]
+    TableName = 'tarefa'
+    Left = 43
+    Top = 107
+    object fdTableTarefaid: TIntegerField
+      AutoGenerateValue = arAutoInc
+      FieldName = 'id'
+      Origin = 'id'
+      ProviderFlags = [pfInUpdate, pfInWhere, pfInKey]
+    end
+    object fdTableTarefadescricao: TWideStringField
+      FieldName = 'descricao'
+      Origin = 'descricao'
+      Size = 200
+    end
+    object fdTableTarefadatalimite: TDateField
+      FieldName = 'datalimite'
+      Origin = 'datalimite'
+    end
+    object fdTableTarefaconcluida: TBooleanField
+      FieldName = 'concluida'
+      Origin = 'concluida'
+    end
+    object fdTableTarefaimagem: TBlobField
+      FieldName = 'imagem'
+      Origin = 'imagem'
+    end
+  end
+  object fdTableSubTarefa: TFDTable
+    Active = True
+    IndexFieldNames = 'idtarefa'
+    MasterSource = dtsTarefa
+    MasterFields = 'id'
+    Connection = fdConnection
+    ResourceOptions.AssignedValues = [rvEscapeExpand]
+    TableName = 'subtarefa'
+    Left = 155
+    Top = 107
+    object fdTableSubTarefaid: TIntegerField
+      AutoGenerateValue = arAutoInc
+      FieldName = 'id'
+      Origin = 'id'
+      ProviderFlags = [pfInUpdate, pfInWhere, pfInKey]
+    end
+    object fdTableSubTarefaidtarefa: TIntegerField
+      FieldName = 'idtarefa'
+      Origin = 'idtarefa'
+    end
+    object fdTableSubTarefadescricao: TWideStringField
+      FieldName = 'descricao'
+      Origin = 'descricao'
+      Size = 200
+    end
+    object fdTableSubTarefacategoria: TWideStringField
+      FieldName = 'categoria'
+      Origin = 'categoria'
+      Size = 50
+    end
+  end
+end

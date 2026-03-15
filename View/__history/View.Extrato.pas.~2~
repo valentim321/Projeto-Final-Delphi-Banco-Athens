@@ -1,0 +1,110 @@
+unit View.Extrato;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes,
+  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
+  Vcl.ComCtrls, Vcl.Grids, Vcl.DBGrids, Banking.Interfaces; // Importa Banking.Interfaces para a Interface
+
+type
+  TfrmExtrato = class(TForm, IBankingView)
+    // --- Container Superior de Filtros ---
+    pnlFiltros: TPanel;
+    lblPeriodo: TLabel;
+    cbbPeriodo: TComboBox;
+    lblTipoLancamento: TLabel;
+    cbbTipoLancamento: TComboBox;
+    btnFiltrar: TButton;
+    btnExportarPDF: TButton;
+
+    // --- Container Inferior do Extrato ---
+    pnlGridContainer: TPanel;
+    lblTituloGrid: TLabel;
+    dbgExtrato: TStringGrid; // Usando StringGrid para n�o depender de um TDataSource neste mockup
+
+    procedure FormCreate(Sender: TObject);
+    procedure btnFiltrarClick(Sender: TObject);
+  private
+    // Implementa��o da interface IBankingView
+    procedure AtualizarDados;
+    procedure CarregarMockExtrato;
+  public
+  end;
+
+var
+  frmExtrato: TfrmExtrato;
+
+implementation
+
+{$R *.dfm}
+
+{ TfrmExtrato }
+
+procedure TfrmExtrato.FormCreate(Sender: TObject);
+begin
+  // Inicializa��o b�sica dos comboboxes
+  cbbPeriodo.Items.Add('�ltimos 7 dias');
+  cbbPeriodo.Items.Add('�ltimos 15 dias');
+  cbbPeriodo.Items.Add('�ltimos 30 dias');
+  cbbPeriodo.Items.Add('M�s atual');
+  cbbPeriodo.ItemIndex := 2; // �ltimos 30 dias por padr�o
+
+  cbbTipoLancamento.Items.Add('Todos os lan�amentos');
+  cbbTipoLancamento.Items.Add('Apenas Entradas');
+  cbbTipoLancamento.Items.Add('Apenas Sa�das');
+  cbbTipoLancamento.ItemIndex := 0;
+
+  // Configura��o visual do grid
+  dbgExtrato.FixedCols := 0;
+  dbgExtrato.FixedRows := 1;
+  dbgExtrato.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect];
+end;
+
+procedure TfrmExtrato.AtualizarDados;
+begin
+  CarregarMockExtrato;
+end;
+
+procedure TfrmExtrato.btnFiltrarClick(Sender: TObject);
+begin
+  // L�gica que filtraria um TDataSet real.
+  // Neste mockup, apenas recarregamos os dados
+  AtualizarDados;
+  ShowMessage('Filtro aplicado: ' + cbbPeriodo.Text + ' - ' + cbbTipoLancamento.Text);
+end;
+
+procedure TfrmExtrato.CarregarMockExtrato;
+begin
+  dbgExtrato.ColCount := 5;
+  dbgExtrato.RowCount := 7;
+
+  // Cabe�alhos
+  dbgExtrato.Cells[0,0] := 'Data';
+  dbgExtrato.Cells[1,0] := 'Documento';
+  dbgExtrato.Cells[2,0] := 'Descri��o';
+  dbgExtrato.Cells[3,0] := 'Valor (R$)';
+  dbgExtrato.Cells[4,0] := 'Saldo (R$)';
+
+  // Largura das Colunas
+  dbgExtrato.ColWidths[0] := 90;
+  dbgExtrato.ColWidths[1] := 80;
+  dbgExtrato.ColWidths[2] := 350;
+  dbgExtrato.ColWidths[3] := 100;
+  dbgExtrato.ColWidths[4] := 100;
+
+  // Linha 1
+  dbgExtrato.Cells[0,1] := '07/03/2026'; dbgExtrato.Cells[1,1] := '992834'; dbgExtrato.Cells[2,1] := 'PIX Recebido - Jo�o Silva'; dbgExtrato.Cells[3,1] := '1.250,00'; dbgExtrato.Cells[4,1] := '45.289,00';
+  // Linha 2
+  dbgExtrato.Cells[0,2] := '06/03/2026'; dbgExtrato.Cells[1,2] := '110022'; dbgExtrato.Cells[2,2] := 'Pagamento Boleto - Energia'; dbgExtrato.Cells[3,2] := '-245,30'; dbgExtrato.Cells[4,2] := '44.039,00';
+  // Linha 3
+  dbgExtrato.Cells[0,3] := '05/03/2026'; dbgExtrato.Cells[1,3] := '440011'; dbgExtrato.Cells[2,3] := 'Compra Cart�o - Supermercado'; dbgExtrato.Cells[3,3] := '-480,00'; dbgExtrato.Cells[4,3] := '44.284,30';
+  // Linha 4
+  dbgExtrato.Cells[0,4] := '05/03/2026'; dbgExtrato.Cells[1,4] := '883399'; dbgExtrato.Cells[2,4] := 'Transfer�ncia TED - Maria Souza'; dbgExtrato.Cells[3,4] := '-1.500,00'; dbgExtrato.Cells[4,4] := '44.764,30';
+  // Linha 5
+  dbgExtrato.Cells[0,5] := '01/03/2026'; dbgExtrato.Cells[1,5] := '000000'; dbgExtrato.Cells[2,5] := 'Rendimento Poupan�a'; dbgExtrato.Cells[3,5] := '120,50'; dbgExtrato.Cells[4,5] := '46.264,30';
+  // Linha 6
+  dbgExtrato.Cells[0,6] := '28/02/2026'; dbgExtrato.Cells[1,6] := '554433'; dbgExtrato.Cells[2,6] := 'Pagamento de Sal�rio'; dbgExtrato.Cells[3,6] := '12.500,00'; dbgExtrato.Cells[4,6] := '46.143,80';
+end;
+
+end.

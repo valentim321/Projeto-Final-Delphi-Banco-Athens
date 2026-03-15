@@ -1,0 +1,129 @@
+unit View.Main;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes,
+  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.WinXCtrls,
+  Vcl.CategoryButtons, Vcl.StdCtrls, Vcl.Imaging.pngimage, Vcl.TitleBarCtrls,
+  Banking.Interfaces;
+
+type
+
+  TfrmMain = class(TForm)
+    // --- Componentes Visuais ---
+    pnlHeader: TPanel;              // Topo com informa��es do utilizador
+    pnlMainContainer: TPanel;       // Container onde os forms filhos ser�o injetados
+    svMenuLateral: TSplitView;      // Menu lateral (gaveta) nativo do Windows 10/11
+    btnMenuToggle: TButton;         // Bot�o hamb�rguer
+
+    // Menu
+    catMenuPrincipal: TCategoryButtons;
+
+    // Header Info
+    lblSaudacao: TLabel;
+    lblUltimoAcesso: TLabel;
+    imgAvatar: TImage;
+
+    procedure FormCreate(Sender: TObject);
+    procedure btnMenuToggleClick(Sender: TObject);
+    procedure catMenuPrincipalCategories0Items0Click(Sender: TObject); // Dashboard
+    procedure catMenuPrincipalCategories0Items1Click(Sender: TObject); // Extrato
+    procedure catMenuPrincipalCategories0Items2Click(Sender: TObject); // Transfer�ncias
+
+  private
+    FFormAtivo: TForm;
+    procedure NavegarPara(AFormClass: TFormClass);
+    procedure ConfigurarInterface;
+  public
+  end;
+
+var
+  frmMain: TfrmMain;
+
+implementation
+
+{$R *.dfm}
+
+uses
+  View.Dashboard, View.Extrato, View.Transferencia;
+
+{ TfrmMain }
+
+procedure TfrmMain.FormCreate(Sender: TObject);
+begin
+  ConfigurarInterface;
+  // Inicia a aplica��o exibindo o Dashboard por defeito
+  NavegarPara(TfrmDashboard);
+end;
+
+procedure TfrmMain.ConfigurarInterface;
+begin
+  svMenuLateral.OpenedWidth := 250;
+  svMenuLateral.ClosedWidth := 50;
+  svMenuLateral.DisplayMode := svmDocked;
+  svMenuLateral.Placement := svpLeft;
+
+  pnlMainContainer.BevelOuter := bvNone;
+  pnlHeader.BevelOuter := bvNone;
+
+  catMenuPrincipal.BackgroundGradientDirection := gdVertical;
+  catMenuPrincipal.BorderStyle := bsNone;
+  catMenuPrincipal.ShowItemCaptions := True;
+end;
+
+procedure TfrmMain.btnMenuToggleClick(Sender: TObject);
+begin
+  if svMenuLateral.Opened then
+    svMenuLateral.Close
+  else
+    svMenuLateral.Open;
+end;
+
+procedure TfrmMain.NavegarPara(AFormClass: TFormClass);
+var
+  BankingView: IBankingView;
+begin
+  // 1. Evita recriar o formul�rio se j� estivermos nele
+  if Assigned(FFormAtivo) and (FFormAtivo.ClassType = AFormClass) then
+    Exit;
+
+  // 2. Destr�i o formul�rio anterior em mem�ria
+  if Assigned(FFormAtivo) then
+  begin
+    FFormAtivo.Close;
+    FreeAndNil(FFormAtivo);
+  end;
+
+  // 3. Cria a nova inst�ncia. O Owner � o pr�prio frmMain
+  FFormAtivo := AFormClass.Create(Self);
+
+  // 4. Configura��o para "Embeber" um TForm dentro de um TPanel
+  FFormAtivo.BorderStyle := bsNone;
+  FFormAtivo.Parent := pnlMainContainer;
+  FFormAtivo.Align := alClient;
+
+  // 5. Exibe o formul�rio
+  FFormAtivo.Show;
+
+  // 6. Atualiza os dados da tela rec�m-aberta se ela implementar a interface
+  if Supports(FFormAtivo, IBankingView, BankingView) then
+    BankingView.AtualizarDados;
+end;
+
+procedure TfrmMain.catMenuPrincipalCategories0Items0Click(Sender: TObject);
+begin
+  NavegarPara(TfrmDashboard);
+end;
+
+procedure TfrmMain.catMenuPrincipalCategories0Items1Click(Sender: TObject);
+begin
+  NavegarPara(TfrmExtrato);
+end;
+
+procedure TfrmMain.catMenuPrincipalCategories0Items2Click(Sender: TObject);
+begin
+  NavegarPara(TfrmTransferencia);
+end;
+
+end.

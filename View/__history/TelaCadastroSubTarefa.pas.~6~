@@ -1,0 +1,53 @@
+unit TelaCadastroSubTarefa;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.StdCtrls;
+
+type
+  TfrmTelaCadastroSubTarefa = class(TForm)
+    pnlPrincipal: TPanel;
+    pnlBotoes: TPanel;
+    btnCancelar: TButton;
+    btnOK: TButton;
+    lblDescricao: TLabel;
+    edtDescricao: TEdit;
+    lblCategoria: TLabel;
+    cbbCategoria: TComboBox;
+    procedure btnOKClick(Sender: TObject);
+  private
+    procedure Validar;
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  frmTelaCadastroSubTarefa: TfrmTelaCadastroSubTarefa;
+
+implementation
+
+{$R *.dfm}
+
+procedure TfrmTelaCadastroSubTarefa.btnOKClick(Sender: TObject);
+begin
+  Validar;
+  ModalResult := mrOK;
+end;
+
+procedure TfrmTelaCadastroSubTarefa.Validar;
+begin
+  try
+    if (edtDescricao.Text = '') then
+      raise Exception.Create('Descrição não informada.');
+
+    if (cbbCategoria.ItemIndex < 0) then
+      raise Exception.Create('Data não informada.');
+  except
+
+  end;
+end;
+
+end.

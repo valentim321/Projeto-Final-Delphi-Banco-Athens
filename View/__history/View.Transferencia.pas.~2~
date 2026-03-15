@@ -1,0 +1,127 @@
+unit View.Transferencia;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes,
+  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.StdCtrls,
+  Vcl.ComCtrls, Banking.Interfaces; // Importa Banking.Interfaces para a Interface
+
+type
+  TfrmTransferencia = class(TForm, IBankingView)
+    pnlContainerBase: TPanel;
+    lblTitulo: TLabel;
+
+    // TPageControl gerenciar� as abas PIX vs TED
+    pgcTipoTransferencia: TPageControl;
+    tsPix: TTabSheet;
+    tsTed: TTabSheet;
+
+    // --- Componentes Aba PIX ---
+    lblChavePix: TLabel;
+    edtChavePix: TEdit;
+    lblValorPix: TLabel;
+    edtValorPix: TEdit;
+    lblDataPix: TLabel;
+    dtpDataPix: TDateTimePicker;
+    lblMsgPix: TLabel;
+    edtMensagemPix: TEdit;
+
+    // --- Componentes Aba TED ---
+    lblBancoTed: TLabel;
+    cbbBancoTed: TComboBox;
+    lblAgenciaTed: TLabel;
+    edtAgenciaTed: TEdit;
+    lblContaTed: TLabel;
+    edtContaTed: TEdit;
+    lblCpfTed: TLabel;
+    edtCpfTed: TEdit;
+    lblValorTed: TLabel;
+    edtValorTed: TEdit;
+
+    // --- Rodap� ---
+    pnlFooter: TPanel;
+    btnCancelar: TButton;
+    btnAvancar: TButton;
+
+    procedure FormCreate(Sender: TObject);
+    procedure btnAvancarClick(Sender: TObject);
+    procedure btnCancelarClick(Sender: TObject);
+  private
+    // Implementa��o da interface IBankingView
+    procedure AtualizarDados;
+    procedure LimparFormulario;
+  public
+  end;
+
+var
+  frmTransferencia: TfrmTransferencia;
+
+implementation
+
+{$R *.dfm}
+
+{ TfrmTransferencia }
+
+procedure TfrmTransferencia.FormCreate(Sender: TObject);
+begin
+  // Configura��o inicial das Abas
+  pgcTipoTransferencia.ActivePage := tsPix;
+
+  // Populando Combobox de Bancos do TED
+  cbbBancoTed.Items.Add('001 - Banco do Brasil');
+  cbbBancoTed.Items.Add('033 - Santander');
+  cbbBancoTed.Items.Add('104 - Caixa Econ�mica');
+  cbbBancoTed.Items.Add('237 - Bradesco');
+  cbbBancoTed.Items.Add('341 - Ita�');
+  cbbBancoTed.ItemIndex := 0;
+
+  dtpDataPix.Date := Date; // Pega a data atual do SO
+end;
+
+procedure TfrmTransferencia.AtualizarDados;
+begin
+  // Toda vez que abrir a tela, reseta os dados para evitar transfer�ncias acidentais
+  LimparFormulario;
+end;
+
+procedure TfrmTransferencia.LimparFormulario;
+begin
+  edtChavePix.Clear;
+  edtValorPix.Clear;
+  edtMensagemPix.Clear;
+  dtpDataPix.Date := Date;
+
+  edtAgenciaTed.Clear;
+  edtContaTed.Clear;
+  edtCpfTed.Clear;
+  edtValorTed.Clear;
+  cbbBancoTed.ItemIndex := 0;
+end;
+
+procedure TfrmTransferencia.btnCancelarClick(Sender: TObject);
+begin
+  LimparFormulario;
+  // Como estamos em um mockup, apenas cancelamos limpando.
+  // Numa app real, poder�amos chamar (Self.Owner as TfrmMain).NavegarPara(TfrmDashboard)
+end;
+
+procedure TfrmTransferencia.btnAvancarClick(Sender: TObject);
+begin
+  if pgcTipoTransferencia.ActivePage = tsPix then
+  begin
+    if Trim(edtChavePix.Text) = '' then
+      ShowMessage('Por favor, informe a Chave PIX do destinat�rio.')
+    else
+      ShowMessage('Avan�ando para revis�o do PIX de R$ ' + edtValorPix.Text);
+  end
+  else
+  begin
+    if Trim(edtCpfTed.Text) = '' then
+      ShowMessage('Por favor, informe o CPF/CNPJ do destinat�rio.')
+    else
+      ShowMessage('Avan�ando para revis�o do TED de R$ ' + edtValorTed.Text);
+  end;
+end;
+
+end.

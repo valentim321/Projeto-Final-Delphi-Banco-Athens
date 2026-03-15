@@ -1,0 +1,81 @@
+unit Utils.Styles;
+
+interface
+
+uses
+  System.UITypes, FMX.Objects, FMX.Edit, FMX.StdCtrls, FMX.Types, FMX.Graphics,
+  FMX.Effects, FMX.Controls;
+
+type
+  TAthensStyles = class
+  public
+    // Definição de Cores Padrão
+    const
+      COLOR_PRIMARY   = $FF2D62ED;
+      COLOR_BG_LIGHT  = $FFF5F7FA;
+      COLOR_TEXT_SEC  = $FF8A94A6;
+      COLOR_WHITE     = TAlphaColors.White;
+
+    // Métodos de Estilização
+    class procedure ApplyFormBackground(ARect: TRectangle);
+    class procedure ApplyCardStyle(ARect: TRectangle);
+    class procedure ApplyLogoStyle(ACircle: TCircle);
+    class procedure ApplyPrimaryButtonStyle(ARect: TRectangle; AText: TText);
+    class procedure ApplyEditStyle(AEdit: TEdit; const APlaceholder: string; IsPassword: Boolean = False);
+    class procedure ApplyLabelStyle(ALabel: TLabel; IsBold: Boolean = False);
+  end;
+
+implementation
+
+class procedure TAthensStyles.ApplyFormBackground(ARect: TRectangle);
+begin
+  ARect.Fill.Color := COLOR_BG_LIGHT;
+  ARect.Stroke.Kind := TBrushKind.None;
+end;
+
+class procedure TAthensStyles.ApplyCardStyle(ARect: TRectangle);
+begin
+  ARect.Fill.Color := COLOR_WHITE;
+  ARect.XRadius := 15;
+  ARect.YRadius := 15;
+  ARect.Stroke.Kind := TBrushKind.None;
+end;
+
+class procedure TAthensStyles.ApplyLogoStyle(ACircle: TCircle);
+begin
+  ACircle.Fill.Color := COLOR_PRIMARY;
+  ACircle.Stroke.Kind := TBrushKind.None;
+end;
+
+class procedure TAthensStyles.ApplyPrimaryButtonStyle(ARect: TRectangle; AText: TText);
+begin
+  // Estilo do container do botão
+  ARect.Fill.Color := COLOR_PRIMARY;
+  ARect.XRadius := 8;
+  ARect.YRadius := 8;
+  ARect.Stroke.Kind := TBrushKind.None;
+
+  // Estilo do componente TText
+  // Nota: TText não possui StyledSettings, as alterações são diretas
+  AText.TextSettings.FontColor := COLOR_WHITE;
+  AText.Font.Style := [TFontStyle.fsBold];
+end;
+
+class procedure TAthensStyles.ApplyEditStyle(AEdit: TEdit; const APlaceholder: string; IsPassword: Boolean = False);
+begin
+  AEdit.TextPrompt := APlaceholder;
+  AEdit.Password := IsPassword;
+end;
+
+class procedure TAthensStyles.ApplyLabelStyle(ALabel: TLabel; IsBold: Boolean = False);
+begin
+  // TLabel herda de TStyledControl, por isso usamos StyledSettings
+  ALabel.StyledSettings := ALabel.StyledSettings - [TStyledSetting.FontColor, TStyledSetting.Style];
+  ALabel.FontColor := TAlphaColors.Black;
+  if IsBold then
+    ALabel.Font.Style := [TFontStyle.fsBold]
+  else
+    ALabel.Font.Style := [];
+end;
+
+end.

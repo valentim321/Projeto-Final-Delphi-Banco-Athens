@@ -1,0 +1,14 @@
+program BancoAthens;
+
+uses
+  Vcl.Forms,
+  TelaLogin in 'View\TelaLogin.pas' {TfrmLogin};
+
+{$R *.res}
+
+begin
+  Application.Initialize;
+  Application.MainFormOnTaskbar := True;
+  Application.CreateForm(TTelaDeLogin, TelaDeLogin);
+  Application.Run;
+end.

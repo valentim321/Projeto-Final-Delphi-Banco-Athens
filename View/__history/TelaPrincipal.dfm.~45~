@@ -1,0 +1,474 @@
+object frmTelaPrincipal: TfrmTelaPrincipal
+  Left = 0
+  Top = 0
+  BorderStyle = bsSingle
+  Caption = 'Lista de tarefas'
+  ClientHeight = 591
+  ClientWidth = 822
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  Font.Style = []
+  Position = poScreenCenter
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnShow = FormShow
+  TextHeight = 15
+  object pnlLateral: TPanel
+    Left = 0
+    Top = 0
+    Width = 217
+    Height = 591
+    Align = alLeft
+    TabOrder = 0
+    object pnlFiltros: TPanel
+      Left = 1
+      Top = 1
+      Width = 215
+      Height = 194
+      Align = alTop
+      TabOrder = 0
+      ExplicitLeft = -23
+      ExplicitTop = -3
+      DesignSize = (
+        215
+        194)
+      object lblRemoverFiltros: TLabel
+        Left = 135
+        Top = 175
+        Width = 70
+        Height = 13
+        Cursor = crHandPoint
+        Caption = 'Remover filtros'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clGrayText
+        Font.Height = -11
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsItalic, fsUnderline]
+        ParentFont = False
+        Visible = False
+        OnClick = lblRemoverFiltrosClick
+      end
+      object edtFiltroPorTrecho: TEdit
+        Left = 10
+        Top = 10
+        Width = 195
+        Height = 23
+        Anchors = [akLeft, akTop, akRight]
+        TabOrder = 0
+        Text = 'Pesquisar por trecho...'
+        TextHint = 'Pesquisar por trecho...'
+      end
+      object rgpFiltroMarcados: TRadioGroup
+        Left = 10
+        Top = 37
+        Width = 195
+        Height = 58
+        Caption = 'Marcados'
+        DefaultHeaderFont = False
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        HeaderFont.Charset = DEFAULT_CHARSET
+        HeaderFont.Color = clWindowText
+        HeaderFont.Height = -12
+        HeaderFont.Name = 'Segoe UI'
+        HeaderFont.Style = []
+        Items.Strings = (
+          'Conclu'#237'dos'
+          'Pendentes')
+        ParentFont = False
+        TabOrder = 1
+      end
+      object rgpFiltroPeriodos: TRadioGroup
+        Left = 10
+        Top = 95
+        Width = 195
+        Height = 78
+        Caption = 'Per'#237'odos'
+        DefaultHeaderFont = False
+        HeaderFont.Charset = DEFAULT_CHARSET
+        HeaderFont.Color = clWindowText
+        HeaderFont.Height = -12
+        HeaderFont.Name = 'Segoe UI'
+        HeaderFont.Style = []
+        Items.Strings = (
+          'Hoje'
+          'Esta semana'
+          'Este m'#234's')
+        TabOrder = 2
+      end
+    end
+    object pnlTarefas: TPanel
+      Left = 1
+      Top = 195
+      Width = 215
+      Height = 395
+      Align = alClient
+      Caption = 'Painel tarefas'
+      TabOrder = 1
+      object pnlTarefaBotoes: TPanel
+        Left = 1
+        Top = 1
+        Width = 213
+        Height = 41
+        Align = alTop
+        TabOrder = 0
+        object btnTarefaAdicionar: TButton
+          Left = 1
+          Top = 1
+          Width = 71
+          Height = 39
+          Align = alLeft
+          Caption = 'Adicionar'
+          TabOrder = 0
+          OnClick = btnTarefaAdicionarClick
+        end
+        object btnTarefaExcluir: TButton
+          Left = 141
+          Top = 1
+          Width = 71
+          Height = 39
+          Align = alRight
+          Caption = 'Excluir'
+          Enabled = False
+          TabOrder = 1
+          OnClick = btnTarefaExcluirClick
+        end
+        object btnTarefaEditar: TButton
+          Left = 72
+          Top = 1
+          Width = 69
+          Height = 39
+          Align = alClient
+          Caption = 'Editar'
+          Enabled = False
+          TabOrder = 2
+          OnClick = btnTarefaEditarClick
+        end
+      end
+      object lstTarefas: TListView
+        Left = 1
+        Top = 42
+        Width = 213
+        Height = 352
+        Align = alClient
+        Columns = <
+          item
+            AutoSize = True
+            Caption = 'Descri'#231#227'o'
+          end>
+        TabOrder = 1
+        ViewStyle = vsReport
+        OnSelectItem = lstTarefasSelectItem
+      end
+    end
+  end
+  object pnlPrincipal: TPanel
+    Left = 217
+    Top = 0
+    Width = 605
+    Height = 591
+    Align = alClient
+    TabOrder = 1
+    object pnlSubTarefas: TPanel
+      Left = 1
+      Top = 161
+      Width = 603
+      Height = 429
+      Align = alClient
+      Caption = 'Painel subtarefas'
+      TabOrder = 0
+      object grdSubTarefas: TDBGrid
+        Left = 1
+        Top = 42
+        Width = 601
+        Height = 386
+        Align = alClient
+        DataSource = dtsSubTarefas
+        TabOrder = 0
+        TitleFont.Charset = DEFAULT_CHARSET
+        TitleFont.Color = clWindowText
+        TitleFont.Height = -12
+        TitleFont.Name = 'Segoe UI'
+        TitleFont.Style = []
+        Columns = <
+          item
+            Expanded = False
+            FieldName = 'Descricao'
+            Width = 370
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Categoria'
+            Width = 194
+            Visible = True
+          end>
+      end
+      object pnlSubTarefaBotoes: TPanel
+        Left = 1
+        Top = 1
+        Width = 601
+        Height = 41
+        Align = alTop
+        TabOrder = 1
+        object btnSubTarefaAdicionar: TButton
+          Left = 1
+          Top = 1
+          Width = 71
+          Height = 39
+          Align = alLeft
+          Caption = 'Adicionar'
+          Enabled = False
+          TabOrder = 0
+          OnClick = btnSubTarefaAdicionarClick
+        end
+        object btnSubTarefaExcluir: TButton
+          Left = 143
+          Top = 1
+          Width = 71
+          Height = 39
+          Align = alLeft
+          Caption = 'Excluir'
+          Enabled = False
+          TabOrder = 1
+          OnClick = btnSubTarefaExcluirClick
+        end
+        object btnSubTarefaEditar: TButton
+          Left = 72
+          Top = 1
+          Width = 71
+          Height = 39
+          Align = alLeft
+          Caption = 'Editar'
+          Enabled = False
+          TabOrder = 2
+          OnClick = btnSubTarefaEditarClick
+        end
+      end
+    end
+    object pnlTarefa: TPanel
+      Left = 1
+      Top = 1
+      Width = 603
+      Height = 160
+      Align = alTop
+      TabOrder = 1
+      DesignSize = (
+        603
+        160)
+      object imgTarefaAux: TImage
+        Left = 24
+        Top = 16
+        Width = 105
+        Height = 105
+        Picture.Data = {
+          0954506E67496D61676589504E470D0A1A0A0000000D49484452000000E10000
+          00E10803000000096D224800000087504C5445D9F2F2FFFFFF4D4D4DDCF6F641
+          4141BABABA4A4A4A656565DFF9F9ACBBBB454343E0FAFADEF6F6676A6A515050
+          CDE3E3403D3DD4ECECA2B0B0C7DDDD788080BACCCC5E61619BAAAA7178783D39
+          39D6EEEE9AA5A5A5B5B5B5C5C5C4D7D78A92928E9797A2A2A2D2D2D26E72727E
+          8585575757899595919D9D7A8383656969383333DBDBDB8888881F9F0CFE0000
+          0A1E4944415478DAED9D6977E23816860512460663D684004525553D7DAA4FFF
+          FFBF3273FA43574F678184040821EC1818EF16C6698C2D95458DDE0FB5185BD6
+          63D957D2D5BD762A058274D35F81339354FB3B707B2A90F0EB6D3AE90A9FAEED
+          F55FA109BFDC6D93AE6E14A53FFF372C21DA9D27614A1384FB8408255DE5F05A
+          442144A5F7A4EB1D5AF228126176BB48BAE66101E16E1289D03CEC1C04154128
+          0879D77911C2CC1A6C7E66425CC86787EF271AF17322548ADB3750848FA7B5E2
+          391116D746F3A9DA696766450833E65FEBFDAD1BFF4EEB80F6801F1D50DD8CF5
+          3F71E68D3CC9D17B960D215473081807670130F6D34CD6DC72362577AA6FF062
+          EA2F06629CC65E0D869A87F079BC4F98AF28835CFF588BB221ACCE033717A51E
+          71C99B130D481B5F39CA2625111E84D585347E0D26849BEBD5409FD9768EB422
+          1342ACCC824FABAA1DF7BEC3D5577D27B5D025EF44D81E8DFD65AD1DC43D42A8
+          2CA0F9586686FF6C79D8B46161A9056EC715CF1036F3B7FA4EA832210A82CDF7
+          F1C131174EC39384F94A0F98E7C0BB5502844AFD3E989068310706CB03A23617
+          C3C303EB8FC04F08E5622F6DED994C1BC2CA14D8E5597FD9D365D4EABB0F9503
+          83DBB7C41D5D1A13BBDB47BB0C2E21542BB7B6A3412DBD4CC13F8A912D2DD506
+          280FA6DAC577A35C5432B7BE95E713F77A57E71618C2E47DD9E879BBEB1A6941
+          845AAE649B1784F0EC5877C1AA3F54B4B50CC02EBB30AD414A36378EBD63F0F5
+          BD5DB53D5B6312E2ACB53BE8FEABBB00A8EABB4BB3F9A166D516A3D27342FDA1
+          5B7AD124749F24E217E89C10B59FBCFBCC229C419BB99C1902A9EA5C018B10B5
+          1F6D2ADC98F78E8FE0122284D2DAF5D8E18C77EF5A84A5AEB39B2CE3C9D8F9D5
+          2204C87EB651FB761D62889A1061FECAB3B6A4AD71DA90D8D583B009ED6A80FA
+          4BA8594642849FFBC67684CC3FAFA74E9BD996C603AC4D56DE2D4C126265B909
+          37024F86105F191602FD624DF6085B6312026F5CBABAC88D46BEBBD4DCA3F914
+          7686910C61B9668C67707936353B93CA8B0D01F30B7F3D10288CF62C8DB10D55
+          FAA1E7C18910DA7646EFD91A771A206C8D523D7CB65069BC376A33B6E0E39D44
+          C28437F7E690F47D73D935511D5B03953938A888AFC7D777BF7C59849FE72742
+          F8796D3E6E8AFECB77AB4CC92E0D56961A51136B5C57E8EF13EA66E684464C82
+          101FD879CFD640A5BCF0AC67CA38092E3FF908F507B1FC14D6E99604A172B0E6
+          418C6B6006B9252B57775A20A131EA7B9E866BC604086163785037770E657485
+          DE24F9D387847A3316A6F330CD980021DEED0E4EE6D81AA8E0D2DCF50304B7A1
+          3D6A03EA460AD38C3F9E10B6ACBECCE9D64DCB628F6B8C892590D24B77681D40
+          881A2F9A33EB54DE781C79DB764629D8FF97BBDEB8C6EA4670C5FE69D0BC3F24
+          C4D942B6E35E82FE32A9F9E1C7844573F558EFD3F4C2E732D02A7D625CF3FB1F
+          E68FCEBE6663F9093313B9F6EC3463F5A80BFC8713DA9B54F5CEDE609913A0EE
+          8C714D697C5808C66F3E2F86DE45A626CE04BA3838E29B664B587BF7135AD603
+          A590DB3DB4AC8A1B1CB03C0EF044AD6C3B4BF8DA605D5A0E6C57947BAD1221B4
+          1C6AEA8824349E3B75E9F900959CE18E31B7C0CAFAD09BD87C08F026EACD683B
+          6B7C1ED71F4C08C0AF9D05CA151FBC3AE810330D37FE26B634DF67006D96266D
+          7E39DB1B99A25CF5BBF36F9FCFBB9E318D6ABA99641B02584ACD5079DD253735
+          E44E6E3D21AE3B949AD2CC76DEE3029CA5657B51400683F6F2C1DDCFBF6E812F
+          700748E4E54B80D058A401EBFD5D617D3AD91F54C20D509C7DA09C2162AED2EB
+          B9DF8B41AE3DA992DC83472A7246EB87B0241953123547DC11C1EB73E74A089A
+          9A6E92B0329D9E74D43911C2D60282219EFCBCABDCFAF35A046F271F744E84A6
+          4D4A921082E47578052812E23C07F1DFDADC3FD7A047D8941F010772DC56F409
+          61FB818BE8E87AC63788A347F8F5367865FB070BB73BBE211435C2EA8813C23F
+          F76F537A8457D31907882807478C0801B87EE5C0964AD92E2B4BA3CFED200719
+          0AD98375EF331BD34490201484FC4B100A42FE25080521FF12848290941276F6
+          44FAA9EDD4135A3A7481D32334229F4356A3DA77E770CAA6350A795418D59E71
+          8F999FA6D50761DB106957B63325DFE8CF280202402CC651272C1F8D29F7E404
+          4F4225D7A30AB8BFF64A9710A88BF04E0C94B592DDA194A29D128E3FDDED1749
+          AF0D6FEE4F20545FEDE08335F536541E5979A29A5A5843A39B1ACD0EA8CC5F0D
+          E83E87A835EDEE6FA17797E2C22EAC276A9B72535D95A21AFEC28450EEEDD5B7
+          85627F08336197663644AF0571C88342167DF05C8B318D20E45F825010F22F41
+          2808F997201484FC8BE6C8FBF488AC0F0B885A56B307D8AD01C39A1AAF597B6D
+          EF251FDFB6D1CA9A57D71D669EA86276103316235DB267FEB03D8A1AD781803C
+          6135C7CF2D63079BD41756232A85E8BE0DEC0FFBA27797FE1A3F26AA3EB3A247
+          95CF7F4427BC7C62E589FAD28DEB36439A1D191794DD16FA2A69435677A972F9
+          12F3F5C292E3EA84ADA7AD14AD8CA2F4C02E6208C86A2CC0F5C6B511B0FE1AB1
+          AC6C8765C450EC186172C1267E110C08F994201484FC4B100A42FE25080521FF
+          1284A710461C4B6EE217115C1875427CF912A54E92F7668B3C8EBDA82F2DD9E5
+          AE9533AB48F3C362DE79A300A8654ECE103D284DFD939927EA53B857E01DCA89
+          F181C5ED385A09A4EA990EAB397EE4DC35E7B5105819C7F6F430CD5D43517D2B
+          CE6B74F1CD5F34089D77BDD0278C9ABB869CF021E3FD18B11111CAB0F2970270
+          338C94BB76317042FE60B13A9947298210DBDC35F28516E195F702422396F041
+          69F40923F6D79BD8257C581A7D422E25080521FF128482907F094241C8BF04E1
+          298474A3EEA38969EE5A2BCD41B36E19E6AE795F5E4952B98DFFF3A1F408833E
+          82938038C95D632886B96B3F7D1B9E94BBC64E2C73D714B94837693992B6CF5C
+          E4AE31D482617FC8AB04A120E45F825010F22F412808F9972014846451F5B84B
+          D414F40A19E6AE5DE53A49F301D0180F39CE5DA32186B1183472D76888EFDC35
+          2A84EC72D722C7B5D115D7B96B34C434774D299FF6791426529ED9C597FE1F7C
+          DF8253094241C8BF04A120E45F825010F22F41780A619C7129B57876961143B2
+          1CA359F1D8FBDE78B41C384B3CE6AE995A5D8CDC108AAB548C0C362E73D7AC52
+          51D60A31808D49AC0C368673FC98DF5D733E5C6C7FC43AB278CC5DB30933D6B5
+          B73FBD1E9D905DEE5A6D1927F30C695756A40FACA0387E57A6B96BDF1EF351EB
+          35079BB293FA6964B045069CCF2F19E6AEC1382F5122D61B62AD7FB05CB7E055
+          825010F22F412808F997201484FC4B100A42529473D7D671DF9E4D9B10B6524B
+          9A80CAF295CA6D4231776DBDA21B6E524D3FD168459EF39E7EBBA3D1883CE7AE
+          A9BBD82FC6A249F8F3B721FDE730971FD088B2A2694BA51D4DC0B7E98A4A7741
+          35778D262087FD21AF128482907F094241C8BF04A120E45F82F043C22D17D915
+          2124C36884A577702E92472002214028E98A87D72212E1D9491012FA72779E84
+          DFFE1396107CBD8DF4CEE76495FBF4EFA0CDC184E0A6CF4192DA69FA2858EE7F
+          F7ABF24A91CE47540000000049454E44AE426082}
+        Stretch = True
+      end
+      object lblTarefaDescricao: TLabel
+        Left = 160
+        Top = 24
+        Width = 54
+        Height = 15
+        Caption = 'Descri'#231#227'o:'
+      end
+      object lblTarefaData: TLabel
+        Left = 160
+        Top = 74
+        Width = 27
+        Height = 15
+        Caption = 'Data:'
+      end
+      object imgTarefa: TImage
+        Left = 24
+        Top = 16
+        Width = 105
+        Height = 105
+        Stretch = True
+      end
+      object btnTarefaImagem: TButton
+        Left = 54
+        Top = 127
+        Width = 75
+        Height = 25
+        Caption = 'Selecionar'
+        Enabled = False
+        TabOrder = 0
+        OnClick = btnTarefaImagemClick
+      end
+      object edtTarefaDescricao: TEdit
+        Left = 160
+        Top = 45
+        Width = 409
+        Height = 23
+        Anchors = [akLeft, akTop, akRight]
+        Enabled = False
+        TabOrder = 1
+      end
+      object edtTarefaData: TDateTimePicker
+        Left = 160
+        Top = 95
+        Width = 186
+        Height = 23
+        Date = 45978.000000000000000000
+        Time = 0.834038310182222600
+        Enabled = False
+        TabOrder = 2
+      end
+      object chkTarefaConcluido: TCheckBox
+        Left = 352
+        Top = 99
+        Width = 97
+        Height = 17
+        Caption = 'Conclu'#237'do'
+        Enabled = False
+        TabOrder = 3
+      end
+      object btnOK: TButton
+        Left = 429
+        Top = 129
+        Width = 75
+        Height = 25
+        Anchors = [akTop, akRight]
+        Caption = 'OK'
+        Enabled = False
+        TabOrder = 4
+        OnClick = btnOKClick
+      end
+      object btnCancelar: TButton
+        Left = 510
+        Top = 129
+        Width = 75
+        Height = 25
+        Anchors = [akTop, akRight]
+        Caption = 'Cancelar'
+        Enabled = False
+        TabOrder = 5
+        OnClick = btnCancelarClick
+      end
+    end
+  end
+  object dlgImagem: TOpenPictureDialog
+    Left = 362
+    Top = 129
+  end
+  object cdsSubTarefas: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 602
+    Top = 249
+    object cdsSubTarefasId: TIntegerField
+      FieldName = 'Id'
+    end
+    object cdsSubTarefasIdTarefa: TIntegerField
+      FieldName = 'IdTarefa'
+    end
+    object cdsSubTarefasDescricao: TStringField
+      FieldName = 'Descricao'
+      Size = 200
+    end
+    object cdsSubTarefasCategoria: TStringField
+      FieldName = 'Categoria'
+      Size = 50
+    end
+  end
+  object dtsSubTarefas: TDataSource
+    DataSet = cdsSubTarefas
+    OnDataChange = dtsSubTarefasDataChange
+    Left = 546
+    Top = 249
+  end
+end

@@ -1,0 +1,159 @@
+unit Repository.Tarefa;
+
+interface
+
+uses
+  Builder.FiltroTarefa,
+  Data.Db,
+  DataModulePrincipal,
+  Generics.Collections,
+  Model.FiltroTarefa,
+  Model.SubTarefa,
+  Model.Tarefa,
+  System.Classes;
+
+type
+  ITarefaRepository = interface
+    function ObterTarefasFiltradas(filtro: TFiltroTarefaModel): TObjectList<TTarefaModel>;
+    function ObterTarefas: TObjectList<TTarefaModel>;
+    procedure Salvar(tarefa: TTarefaModel);
+    procedure Excluir(id: Integer);
+  end;
+
+  TTarefaRepository = class(TInterfacedObject, ITarefaRepository)
+  private
+    procedure SalvarSubTarefas(IdTarefa: Integer; subtarefas: TObjectList<TSubTarefaModel>);
+    procedure SalvarSubTarefa(IdTarefa: Integer; subtarefa: TSubTarefaModel);
+    function ObterSubTarefas: TObjectList<TSubTarefaModel>;
+  public
+    function ObterTarefasFiltradas(filtro: TFiltroTarefaModel): TObjectList<TTarefaModel>;
+    function ObterTarefas: TObjectList<TTarefaModel>;
+    procedure Salvar(tarefa: TTarefaModel);
+    procedure Excluir(id: Integer);
+  end;
+
+implementation
+
+{ TTarefaRepository }
+
+function TTarefaRepository.ObterTarefasFiltradas(filtro: TFiltroTarefaModel): TObjectList<TTarefaModel>;
+var
+  FilterBuilder: TFiltroTarefaBuilder;
+  FilterExpression: string;
+begin
+  try
+    dtmPrincipal.CriticalSection.Enter;
+
+    FilterBuilder := TFiltroTarefaBuilder.Create(filtro);
+    try
+      FilterExpression := FilterBuilder.BuildFilter;
+    finally
+      FilterBuilder.Free;
+    end;
+
+    // 1. Aplica o filtro
+    dtmPrincipal.fdTableTarefa.Filtered := False; // Limpa filtro anterior
+    dtmPrincipal.fdTableTarefa.Filter := FilterExpression;
+    dtmPrincipal.fdTableTarefa.Filtered := True; // Ativa o novo filtro
+
+    Result := ObterTarefas;
+  finally
+    // remover filtro aqui
+    dtmPrincipal.CriticalSection.Leave;
+  end;
+end;
+
+function TTarefaRepository.ObterTarefas: TObjectList<TTarefaModel>;
+begin
+  Result := TObjectList<TTarefaModel>.Create;
+
+  dtmPrincipal.fdTableTarefa.First;
+
+  while not dtmPrincipal.fdTableTarefa.Eof do
+  begin
+    var tarefa := TTarefaModel.Create;
+    tarefa.Id := dtmPrincipal.fdTableTarefaId.AsInteger;
+    tarefa.Descricao := dtmPrincipal.fdTableTarefaDescricao.AsString;
+    tarefa.DataLimite := dtmPrincipal.fdTableTarefaDatalimite.AsDateTime;
+    tarefa.Concluida := dtmPrincipal.fdTableTarefaConcluida.AsBoolean;
+
+    if not dtmPrincipal.fdTableTarefaImagem.IsNull then
+      dtmPrincipal.fdTableTarefaImagem.SaveToStream(tarefa.Imagem);
+
+    tarefa.SubTarefas := ObterSubTarefas;
+
+    Result.Add(tarefa);
+
+    dtmPrincipal.fdTableTarefa.Next;
+  end;
+end;
+
+function TTarefaRepository.ObterSubTarefas: TObjectList<TSubTarefaModel>;
+begin
+  Result := TObjectList<TSubTarefaModel>.Create;
+
+  dtmPrincipal.fdTableSubTarefa.First;
+
+  while not dtmPrincipal.fdTableSubTarefa.Eof do
+  begin
+    var subTarefa := TSubTarefaModel.Create;
+    subTarefa.Id := dtmPrincipal.fdTableSubTarefaId.AsInteger;
+    subTarefa.IdTarefa := dtmPrincipal.fdTableSubTarefaIdTarefa.AsInteger;
+    subTarefa.Descricao := dtmPrincipal.fdTableSubTarefaDescricao.AsString;
+    subTarefa.Categoria := dtmPrincipal.fdTableSubTarefaCategoria.AsString;
+
+    Result.Add(subTarefa);
+
+    dtmPrincipal.fdTableSubTarefa.Next;
+  end;
+end;
+
+procedure TTarefaRepository.Salvar(tarefa: TTarefaModel);
+begin
+  if dtmPrincipal.fdTableTarefa.Locate('id', tarefa.Id, []) then
+    dtmPrincipal.fdTableTarefa.Edit
+  else
+    dtmPrincipal.fdTableTarefa.Append;
+
+  dtmPrincipal.fdTableTarefaDescricao.AsString := tarefa.Descricao;
+  dtmPrincipal.fdTableTarefaDataLimite.AsDateTime := tarefa.DataLimite;
+  dtmPrincipal.fdTableTarefaConcluida.AsBoolean := tarefa.Concluida;
+  dtmPrincipal.fdTableTarefaImagem.LoadFromStream(tarefa.Imagem);
+  dtmPrincipal.fdTableTarefa.Post;
+
+  tarefa.Id := dtmPrincipal.fdTableTarefaId.AsInteger;
+
+  SalvarSubTarefas(tarefa.Id, tarefa.SubTarefas);
+end;
+
+procedure TTarefaRepository.SalvarSubTarefas(IdTarefa: Integer; subtarefas: TObjectList<TSubTarefaModel>);
+begin
+  while (not dtmPrincipal.fdTableSubTarefa.IsEmpty) do
+    dtmPrincipal.fdTableSubTarefa.Delete;
+
+  for var subtarefa in subtarefas do
+    SalvarSubTarefa(IdTarefa, subtarefa);
+end;
+
+procedure TTarefaRepository.SalvarSubTarefa(IdTarefa: Integer; subtarefa: TSubTarefaModel);
+begin
+  dtmPrincipal.fdTableSubTarefa.Append;
+
+  if (subtarefa.Id > 0) then
+    dtmPrincipal.fdTableSubTarefaId.AsInteger := subtarefa.Id;
+
+  dtmPrincipal.fdTableSubTarefaIdTarefa.AsInteger := IdTarefa;
+  dtmPrincipal.fdTableSubTarefaDescricao.AsString := subtarefa.Descricao;
+  dtmPrincipal.fdTableSubTarefaCategoria.AsString := subtarefa.Categoria;
+  dtmPrincipal.fdTableSubTarefa.Post;
+
+  subtarefa.Id := dtmPrincipal.fdTableSubTarefaId.AsInteger;
+end;
+
+procedure TTarefaRepository.Excluir(id: Integer);
+begin
+  if dtmPrincipal.fdTableTarefa.Locate('id', id, []) then
+    dtmPrincipal.fdTableTarefa.Delete;
+end;
+
+end.

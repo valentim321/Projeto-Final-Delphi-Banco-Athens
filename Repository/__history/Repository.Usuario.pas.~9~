@@ -1,0 +1,198 @@
+﻿unit Repository.Usuario;
+
+interface
+
+uses
+  System.SysUtils, System.Classes, FireDAC.Comp.Client, FireDAC.Stan.Param,
+  Data.DB, Model.Usuario, DataModule.Conexao;
+
+type
+  TUsuarioRepository = class
+  private
+    FDM: TDMConexao;
+  public
+    constructor Create(ADM: TDMConexao);
+    destructor Destroy; override;
+    
+    function Autenticar(const AAgencia, AConta, ASenha: string): TUsuario;
+    function BuscarPorId(const AId: Integer): TUsuario;
+    function BuscarPorEmail(const AEmail: string): TUsuario;
+    function Inserir(AUsuario: TUsuario): Boolean;
+    function Atualizar(AUsuario: TUsuario): Boolean;
+    function Excluir(const AId: Integer): Boolean;
+    procedure AtualizarUltimoAcesso(const AId: Integer);
+  end;
+
+implementation
+
+{ TUsuarioRepository }
+
+constructor TUsuarioRepository.Create(ADM: TDMConexao);
+begin
+  inherited Create;
+  FDM := ADM;
+end;
+
+destructor TUsuarioRepository.Destroy;
+begin
+  inherited;
+end;
+
+function TUsuarioRepository.Autenticar(const AAgencia, AConta, ASenha: string): TUsuario;
+begin
+  Result := nil;
+  
+  FDM.qryUsuarios.Close;
+  FDM.qryUsuarios.SQL.Clear;
+  FDM.qryUsuarios.SQL.Add('SELECT * FROM usuarios');
+  FDM.qryUsuarios.SQL.Add('WHERE agencia = :agencia');
+  FDM.qryUsuarios.SQL.Add('AND conta = :conta');
+  FDM.qryUsuarios.SQL.Add('AND senha = :senha');
+  FDM.qryUsuarios.SQL.Add('AND ativo = TRUE');
+  
+  FDM.qryUsuarios.ParamByName('agencia').AsString := AAgencia;
+  FDM.qryUsuarios.ParamByName('conta').AsString := AConta;
+  FDM.qryUsuarios.ParamByName('senha').AsString := ASenha;
+  
+  FDM.qryUsuarios.Open;
+  
+  if not FDM.qryUsuarios.IsEmpty then
+  begin
+    Result := TUsuario.Create;
+    Result.Id := FDM.qryUsuariosid.AsInteger;
+    Result.Nome := FDM.qryUsuariosnome.AsString;
+    Result.Email := FDM.qryUsuariosemail.AsString;
+    Result.Senha := FDM.qryUsuariossenha.AsString;
+    Result.Agencia := FDM.qryUsuariosagencia.AsString;
+    Result.Conta := FDM.qryUsuariosconta.AsString;
+    Result.Ativo := FDM.qryUsuariosativo.AsBoolean;
+    Result.DataCriacao := FDM.qryUsuariosdata_criacao.AsDateTime;
+    Result.UltimoAcesso := FDM.qryUsuariosultimo_acesso.AsDateTime;
+  end;
+end;
+
+function TUsuarioRepository.BuscarPorId(const AId: Integer): TUsuario;
+begin
+  Result := nil;
+  
+  FDM.qryUsuarios.Close;
+  FDM.qryUsuarios.SQL.Clear;
+  FDM.qryUsuarios.SQL.Add('SELECT * FROM usuarios WHERE id = :id');
+  FDM.qryUsuarios.ParamByName('id').AsInteger := AId;
+  FDM.qryUsuarios.Open;
+  
+  if not FDM.qryUsuarios.IsEmpty then
+  begin
+    Result := TUsuario.Create;
+    Result.Id := FDM.qryUsuariosid.AsInteger;
+    Result.Nome := FDM.qryUsuariosnome.AsString;
+    Result.Email := FDM.qryUsuariosemail.AsString;
+    Result.Agencia := FDM.qryUsuariosagencia.AsString;
+    Result.Conta := FDM.qryUsuariosconta.AsString;
+    Result.Ativo := FDM.qryUsuariosativo.AsBoolean;
+  end;
+end;
+
+function TUsuarioRepository.BuscarPorEmail(const AEmail: string): TUsuario;
+begin
+  Result := nil;
+  
+  FDM.qryUsuarios.Close;
+  FDM.qryUsuarios.SQL.Clear;
+  FDM.qryUsuarios.SQL.Add('SELECT * FROM usuarios WHERE email = :email');
+  FDM.qryUsuarios.ParamByName('email').AsString := AEmail;
+  FDM.qryUsuarios.Open;
+  
+  if not FDM.qryUsuarios.IsEmpty then
+  begin
+    Result := TUsuario.Create;
+    Result.Id := FDM.qryUsuariosid.AsInteger;
+    Result.Nome := FDM.qryUsuariosnome.AsString;
+    Result.Email := FDM.qryUsuariosemail.AsString;
+  end;
+end;
+
+function TUsuarioRepository.Inserir(AUsuario: TUsuario): Boolean;
+begin
+  Result := False;
+  
+  try
+    FDM.qryUsuarios.Close;
+    FDM.qryUsuarios.SQL.Clear;
+    FDM.qryUsuarios.SQL.Add('INSERT INTO usuarios (nome, email, senha, agencia, conta)');
+    FDM.qryUsuarios.SQL.Add('VALUES (:nome, :email, :senha, :agencia, :conta)');
+    FDM.qryUsuarios.SQL.Add('RETURNING id');
+    
+    FDM.qryUsuarios.ParamByName('nome').AsString := AUsuario.Nome;
+    FDM.qryUsuarios.ParamByName('email').AsString := AUsuario.Email;
+    FDM.qryUsuarios.ParamByName('senha').AsString := AUsuario.Senha;
+    FDM.qryUsuarios.ParamByName('agencia').AsString := AUsuario.Agencia;
+    FDM.qryUsuarios.ParamByName('conta').AsString := AUsuario.Conta;
+    
+    FDM.qryUsuarios.Open;
+    
+    if not FDM.qryUsuarios.IsEmpty then
+      AUsuario.Id := FDM.qryUsuarios.Fields[0].AsInteger;
+      
+    Result := True;
+  except
+    on E: Exception do
+      raise Exception.Create('Erro ao inserir usuário: ' + E.Message);
+  end;
+end;
+
+function TUsuarioRepository.Atualizar(AUsuario: TUsuario): Boolean;
+begin
+  Result := False;
+  
+  try
+    FDM.qryUsuarios.Close;
+    FDM.qryUsuarios.SQL.Clear;
+    FDM.qryUsuarios.SQL.Add('UPDATE usuarios SET');
+    FDM.qryUsuarios.SQL.Add('nome = :nome,');
+    FDM.qryUsuarios.SQL.Add('email = :email');
+    FDM.qryUsuarios.SQL.Add('WHERE id = :id');
+
+    FDM.qryUsuarios.ParamByName('id').AsInteger := AUsuario.Id;
+    FDM.qryUsuarios.ParamByName('nome').Value := AUsuario.Nome;
+    FDM.qryUsuarios.ParamByName('email').AsString := AUsuario.Email;
+    
+    FDM.qryUsuarios.ExecSQL;
+    Result := True;
+  except
+    on E: Exception do
+      raise Exception.Create('Erro ao atualizar usuário: ' + E.Message);
+  end;
+end;
+
+function TUsuarioRepository.Excluir(const AId: Integer): Boolean;
+begin
+  Result := False;
+  
+  try
+    FDM.qryUsuarios.Close;
+    FDM.qryUsuarios.SQL.Clear;
+    FDM.qryUsuarios.SQL.Add('DELETE FROM usuarios WHERE id = :id');
+    FDM.qryUsuarios.ParamByName('id').AsInteger := AId;
+    FDM.qryUsuarios.ExecSQL;
+    Result := True;
+  except
+    on E: Exception do
+      raise Exception.Create('Erro ao excluir usuário: ' + E.Message);
+  end;
+end;
+
+procedure TUsuarioRepository.AtualizarUltimoAcesso(const AId: Integer);
+begin
+  try
+    FDM.qryUsuarios.Close;
+    FDM.qryUsuarios.SQL.Clear;
+    FDM.qryUsuarios.SQL.Add('UPDATE usuarios SET ultimo_acesso = CURRENT_TIMESTAMP WHERE id = :id');
+    FDM.qryUsuarios.ParamByName('id').AsInteger := AId;
+    FDM.qryUsuarios.ExecSQL;
+  except
+    // Silencioso - não é crítico
+  end;
+end;
+
+end.

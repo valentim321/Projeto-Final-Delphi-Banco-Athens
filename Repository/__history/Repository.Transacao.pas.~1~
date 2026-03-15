@@ -1,0 +1,213 @@
+unit Repository.Transacao;
+
+interface
+
+uses
+  System.SysUtils, System.Classes, FireDAC.Comp.Client, Model.Transacao,
+  DataModule.Conexao, System.Generics.Collections, FireDAC.Stan.Param, Data.DB;
+
+type
+  TTransacaoRepository = class
+  private
+    FDM: TDMConexao;
+  public
+    constructor Create(ADM: TDMConexao);
+    destructor Destroy; override;
+    
+    function Inserir(ATransacao: TTransacao): Boolean;
+    function BuscarPorConta(const AContaId: Integer): TObjectList<TTransacao>;
+    function BuscarPorPeriodo(const AContaId: Integer; const ADataInicio, ADataFim: TDateTime): TObjectList<TTransacao>;
+    function BuscarUltimas(const AContaId: Integer; const AQuantidade: Integer): TObjectList<TTransacao>;
+  end;
+
+implementation
+
+{ TTransacaoRepository }
+
+constructor TTransacaoRepository.Create(ADM: TDMConexao);
+begin
+  inherited Create;
+  FDM := ADM;
+end;
+
+destructor TTransacaoRepository.Destroy;
+begin
+  inherited;
+end;
+
+function TTransacaoRepository.Inserir(ATransacao: TTransacao): Boolean;
+var
+  TipoStr, StatusStr: string;
+  qry: TFDQuery;
+begin
+  Result := False;
+  
+  case ATransacao.TipoTransacao of
+    ttDebito:  TipoStr := 'DEBITO';
+    ttCredito: TipoStr := 'CREDITO';
+    ttPix:     TipoStr := 'PIX';
+    ttTed:     TipoStr := 'TED';
+    ttBoleto:  TipoStr := 'BOLETO';
+  end;
+  
+  case ATransacao.Status of
+    stPendente:    StatusStr := 'PENDENTE';
+    stProcessando: StatusStr := 'PROCESSANDO';
+    stConcluida:   StatusStr := 'CONCLUIDA';
+    stCancelada:   StatusStr := 'CANCELADA';
+    stEstornada:   StatusStr := 'ESTORNADA';
+  end;
+
+  qry := TFDQuery.Create(nil);
+  try
+    qry.Connection := FDM.FDConnection;
+    qry.FormatOptions.OwnMapRules := True;
+    qry.FormatOptions.MapRules.Clear;
+
+    qry.SQL.Text :=
+      'INSERT INTO transacoes (' +
+      '  conta_id, tipo_transacao, valor, descricao, documento,' +
+      '  status, saldo_anterior, saldo_posterior, chave_pix, conta_destino' +
+      ') VALUES (' +
+      '  :conta_id, :tipo_transacao, :valor, :descricao, :documento,' +
+      '  :status, :saldo_anterior, :saldo_posterior, :chave_pix, :conta_destino' +
+      ') RETURNING id';
+
+    qry.ParamByName('conta_id').AsInteger        := ATransacao.ContaId;
+    qry.ParamByName('tipo_transacao').AsString   := TipoStr;
+    qry.ParamByName('valor').AsCurrency          := ATransacao.Valor;
+    qry.ParamByName('descricao').AsString        := ATransacao.Descricao;
+    qry.ParamByName('documento').AsString        := ATransacao.Documento;
+    qry.ParamByName('status').AsString           := StatusStr;
+    qry.ParamByName('saldo_anterior').AsCurrency := ATransacao.SaldoAnterior;
+    qry.ParamByName('saldo_posterior').AsCurrency := ATransacao.SaldoPosterior;
+    qry.ParamByName('chave_pix').AsString        := ATransacao.ChavePix;
+    qry.ParamByName('conta_destino').AsString    := ATransacao.ContaDestino;
+
+    qry.Open;
+
+    if not qry.IsEmpty then
+      ATransacao.Id := qry.Fields[0].AsInteger;
+
+    Result := True;
+  finally
+    qry.Free;
+  end;
+end;
+
+function TTransacaoRepository.BuscarPorConta(const AContaId: Integer): TObjectList<TTransacao>;
+var
+  Transacao: TTransacao;
+begin
+  Result := TObjectList<TTransacao>.Create(True);
+  
+  try
+    FDM.qryTransacoes.Close;
+    FDM.qryTransacoes.SQL.Clear;
+    FDM.qryTransacoes.SQL.Add('SELECT * FROM transacoes');
+    FDM.qryTransacoes.SQL.Add('WHERE conta_id = :conta_id');
+    FDM.qryTransacoes.SQL.Add('ORDER BY data_transacao DESC');
+    FDM.qryTransacoes.ParamByName('conta_id').AsInteger := AContaId;
+    FDM.qryTransacoes.Open;
+    
+    while not FDM.qryTransacoes.Eof do
+    begin
+      Transacao := TTransacao.Create;
+      Transacao.Id := FDM.qryTransacoesid.AsInteger;
+      Transacao.ContaId := FDM.qryTransacoesconta_id.AsInteger;
+      Transacao.Valor := FDM.qryTransacoesvalor.AsCurrency;
+      Transacao.Descricao := FDM.qryTransacoesdescricao.AsString;
+      Transacao.Documento := FDM.qryTransacoesdocumento.AsString;
+      Transacao.DataTransacao := FDM.qryTransacoesdata_transacao.AsDateTime;
+      
+      Result.Add(Transacao);
+      FDM.qryTransacoes.Next;
+    end;
+  except
+    on E: Exception do
+    begin
+      Result.Free;
+      raise Exception.Create('Erro ao buscar transações: ' + E.Message);
+    end;
+  end;
+end;
+
+function TTransacaoRepository.BuscarPorPeriodo(const AContaId: Integer;
+  const ADataInicio, ADataFim: TDateTime): TObjectList<TTransacao>;
+var
+  Transacao: TTransacao;
+begin
+  Result := TObjectList<TTransacao>.Create(True);
+  
+  try
+    FDM.qryTransacoes.Close;
+    FDM.qryTransacoes.SQL.Clear;
+    FDM.qryTransacoes.SQL.Add('SELECT * FROM transacoes');
+    FDM.qryTransacoes.SQL.Add('WHERE conta_id = :conta_id');
+    FDM.qryTransacoes.SQL.Add('AND data_transacao BETWEEN :data_inicio AND :data_fim');
+    FDM.qryTransacoes.SQL.Add('ORDER BY data_transacao DESC');
+    
+    FDM.qryTransacoes.ParamByName('conta_id').AsInteger := AContaId;
+    FDM.qryTransacoes.ParamByName('data_inicio').AsDateTime := ADataInicio;
+    FDM.qryTransacoes.ParamByName('data_fim').AsDateTime := ADataFim;
+    FDM.qryTransacoes.Open;
+    
+    while not FDM.qryTransacoes.Eof do
+    begin
+      Transacao := TTransacao.Create;
+      Transacao.Id := FDM.qryTransacoesid.AsInteger;
+      Transacao.Valor := FDM.qryTransacoesvalor.AsCurrency;
+      Transacao.Descricao := FDM.qryTransacoesdescricao.AsString;
+      Transacao.DataTransacao := FDM.qryTransacoesdata_transacao.AsDateTime;
+      
+      Result.Add(Transacao);
+      FDM.qryTransacoes.Next;
+    end;
+  except
+    on E: Exception do
+    begin
+      Result.Free;
+      raise;
+    end;
+  end;
+end;
+
+function TTransacaoRepository.BuscarUltimas(const AContaId, AQuantidade: Integer): TObjectList<TTransacao>;
+var
+  Transacao: TTransacao;
+begin
+  Result := TObjectList<TTransacao>.Create(True);
+  
+  try
+    FDM.qryTransacoes.Close;
+    FDM.qryTransacoes.SQL.Clear;
+    FDM.qryTransacoes.SQL.Add('SELECT * FROM transacoes');
+    FDM.qryTransacoes.SQL.Add('WHERE conta_id = :conta_id');
+    FDM.qryTransacoes.SQL.Add('ORDER BY data_transacao DESC');
+    FDM.qryTransacoes.SQL.Add('LIMIT :quantidade');
+    
+    FDM.qryTransacoes.ParamByName('conta_id').AsInteger := AContaId;
+    FDM.qryTransacoes.ParamByName('quantidade').AsInteger := AQuantidade;
+    FDM.qryTransacoes.Open;
+    
+    while not FDM.qryTransacoes.Eof do
+    begin
+      Transacao := TTransacao.Create;
+      Transacao.Id := FDM.qryTransacoesid.AsInteger;
+      Transacao.Valor := FDM.qryTransacoesvalor.AsCurrency;
+      Transacao.Descricao := FDM.qryTransacoesdescricao.AsString;
+      Transacao.DataTransacao := FDM.qryTransacoesdata_transacao.AsDateTime;
+      
+      Result.Add(Transacao);
+      FDM.qryTransacoes.Next;
+    end;
+  except
+    on E: Exception do
+    begin
+      Result.Free;
+      raise;
+    end;
+  end;
+end;
+
+end.

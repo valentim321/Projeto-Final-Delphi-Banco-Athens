@@ -1,0 +1,14 @@
+program BancoAthens;
+
+uses
+  Vcl.Forms,
+  View.Login in 'View\View.Login.pas' {TfrmLogin};
+
+{$R *.res}
+
+begin
+  Application.Initialize;
+  Application.MainFormOnTaskbar := True;
+  Application.CreateForm(TTfrmLogin, TfrmLogin);
+  Application.Run;
+end.

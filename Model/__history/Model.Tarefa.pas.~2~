@@ -1,0 +1,26 @@
+unit Model.Tarefa;
+
+interface
+
+uses
+  System.Classes;
+
+type
+  TTarefaModel = class
+  private
+    FId: Integer;
+    FDescricao: string;
+    FDataLimite: TDateTime;
+    FConcluida: Boolean;
+    FImagem: TStream;
+  public
+    property Id: Integer read FId write FId;
+    property Descriao: string read FDescricao write FDescricao;
+    property DataLimite: TDateTime read FDataLimite write FDataLimite;
+    property Concluida: Boolean read FConcluida write FConcluida;
+    property Imagem: TStream read FImagem write FImagem;
+  end;
+
+implementation
+
+end.

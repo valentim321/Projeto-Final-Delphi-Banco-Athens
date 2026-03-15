@@ -1,0 +1,211 @@
+unit Service.Autenticacao;
+
+interface
+
+uses
+  System.SysUtils, Model.Usuario, Model.Conta, Repository.Usuario,
+  DataModule.Conexao, FireDAC.Comp.Client;
+
+type
+  TAutenticacaoService = class
+  private
+    FUsuarioRepository: TUsuarioRepository;
+    FUsuarioLogado: TUsuario;
+    FContaLogada: TConta;
+    FDM: TDMConexao;
+    procedure CarregarContaUsuario;
+  public
+    constructor Create(ADM: TDMConexao);
+    destructor Destroy; override;
+    
+    function Login(const AAgencia, AConta, ASenha: string): Boolean;
+    procedure Logout;
+    function UsuarioEstaLogado: Boolean;
+    function ObterUsuarioLogado: TUsuario;
+    function ObterContaLogada: TConta;
+    procedure AtualizarSaldoConta;
+    
+    property UsuarioLogado: TUsuario read FUsuarioLogado;
+    property ContaLogada: TConta read FContaLogada;
+  end;
+
+var
+  AutenticacaoService: TAutenticacaoService;
+
+implementation
+
+{ TAutenticacaoService }
+
+constructor TAutenticacaoService.Create(ADM: TDMConexao);
+begin
+  inherited Create;
+  FDM := ADM;
+  FUsuarioRepository := TUsuarioRepository.Create(ADM);
+  FUsuarioLogado := nil;
+  FContaLogada := nil;
+end;
+
+destructor TAutenticacaoService.Destroy;
+begin
+  if Assigned(FUsuarioLogado) then
+    FreeAndNil(FUsuarioLogado);
+  if Assigned(FContaLogada) then
+    FreeAndNil(FContaLogada);
+  FUsuarioRepository.Free;
+  inherited;
+end;
+
+procedure TAutenticacaoService.CarregarContaUsuario;
+var
+  qry: TFDQuery;
+  ContaId: Integer;
+  SaldoCalculado: Currency;
+begin
+  if not Assigned(FUsuarioLogado) then
+    Exit;
+
+  if Assigned(FContaLogada) then
+    FreeAndNil(FContaLogada);
+
+  qry := TFDQuery.Create(nil);
+  try
+    qry.Connection := FDM.FDConnection;
+    qry.FormatOptions.OwnMapRules := True;
+    qry.FormatOptions.MapRules.Clear;
+
+    // Buscar conta do usuário (sem filtro ativa para não perder contas recém-criadas)
+    qry.SQL.Text :=
+      'SELECT * FROM contas WHERE usuario_id = :usuario_id ORDER BY id LIMIT 1';
+    qry.ParamByName('usuario_id').AsInteger := FUsuarioLogado.Id;
+    qry.Open;
+
+    if not qry.IsEmpty then
+    begin
+      FContaLogada := TConta.Create;
+      FContaLogada.Id          := qry.FieldByName('id').AsInteger;
+      FContaLogada.UsuarioId   := qry.FieldByName('usuario_id').AsInteger;
+      FContaLogada.Agencia     := qry.FieldByName('agencia').AsString;
+      FContaLogada.NumeroConta := qry.FieldByName('numero_conta').AsString;
+      FContaLogada.Digito      := qry.FieldByName('digito').AsString;
+      FContaLogada.Limite      := qry.FieldByName('limite').AsCurrency;
+      FContaLogada.Ativa       := qry.FieldByName('ativa').AsBoolean;
+      ContaId                  := FContaLogada.Id;
+      qry.Close;
+
+      // Calcular saldo pelo extrato: saldo_base + creditos - debitos
+      // Tipos de crédito: CREDITO
+      // Tipos de débito: DEBITO, PIX, TED, BOLETO
+      qry.SQL.Text :=
+        'SELECT ' +
+        '  COALESCE(SUM(CASE WHEN tipo_transacao = ''CREDITO'' THEN valor ELSE 0 END), 0) AS total_credito, ' +
+        '  COALESCE(SUM(CASE WHEN tipo_transacao IN (''DEBITO'',''PIX'',''TED'',''BOLETO'') THEN valor ELSE 0 END), 0) AS total_debito ' +
+        'FROM transacoes ' +
+        'WHERE conta_id = :conta_id AND status = ''CONCLUIDA''';
+      qry.ParamByName('conta_id').AsInteger := ContaId;
+      qry.Open;
+
+      if not qry.IsEmpty then
+      begin
+        // Saldo = saldo gravado no banco (que é atualizado a cada transação)
+        // Mas recalculamos para garantir consistência
+        SaldoCalculado := qry.FieldByName('total_credito').AsCurrency
+                        - qry.FieldByName('total_debito').AsCurrency;
+        qry.Close;
+
+        // Buscar saldo base da conta (saldo inicial antes das transações)
+        qry.SQL.Text := 'SELECT saldo FROM contas WHERE id = :id';
+        qry.ParamByName('id').AsInteger := ContaId;
+        qry.Open;
+
+        // Se há transações, usar saldo do banco (já atualizado pelo service)
+        // Se não há transações, usar saldo base
+        if SaldoCalculado <> 0 then
+          FContaLogada.Saldo := SaldoCalculado
+        else
+          FContaLogada.Saldo := qry.FieldByName('saldo').AsCurrency;
+      end
+      else
+      begin
+        qry.Close;
+        qry.SQL.Text := 'SELECT saldo FROM contas WHERE id = :id';
+        qry.ParamByName('id').AsInteger := ContaId;
+        qry.Open;
+        FContaLogada.Saldo := qry.FieldByName('saldo').AsCurrency;
+      end;
+    end;
+  finally
+    qry.Free;
+  end;
+end;
+
+procedure TAutenticacaoService.AtualizarSaldoConta;
+begin
+  // Recarrega o saldo atual do banco
+  CarregarContaUsuario;
+end;
+
+function TAutenticacaoService.Login(const AAgencia, AConta, ASenha: string): Boolean;
+begin
+  Result := False;
+  
+  if Trim(AAgencia) = '' then
+    raise Exception.Create('Agência não informada');
+  if Trim(AConta) = '' then
+    raise Exception.Create('Conta não informada');
+  if Trim(ASenha) = '' then
+    raise Exception.Create('Senha não informada');
+  
+  try
+    if Assigned(FUsuarioLogado) then
+      FreeAndNil(FUsuarioLogado);
+    
+    FUsuarioLogado := FUsuarioRepository.Autenticar(AAgencia, AConta, ASenha);
+    
+    if Assigned(FUsuarioLogado) then
+    begin
+      FUsuarioRepository.AtualizarUltimoAcesso(FUsuarioLogado.Id);
+      FUsuarioLogado.AtualizarUltimoAcesso;
+      CarregarContaUsuario;
+      Result := True;
+    end
+    else
+      raise Exception.Create('Agência, conta ou senha inválidos');
+      
+  except
+    on E: Exception do
+    begin
+      if Assigned(FUsuarioLogado) then
+        FreeAndNil(FUsuarioLogado);
+      raise;
+    end;
+  end;
+end;
+
+procedure TAutenticacaoService.Logout;
+begin
+  if Assigned(FUsuarioLogado) then
+    FreeAndNil(FUsuarioLogado);
+  if Assigned(FContaLogada) then
+    FreeAndNil(FContaLogada);
+end;
+
+function TAutenticacaoService.UsuarioEstaLogado: Boolean;
+begin
+  Result := Assigned(FUsuarioLogado);
+end;
+
+function TAutenticacaoService.ObterUsuarioLogado: TUsuario;
+begin
+  if not UsuarioEstaLogado then
+    raise Exception.Create('Nenhum usuário logado');
+  Result := FUsuarioLogado;
+end;
+
+function TAutenticacaoService.ObterContaLogada: TConta;
+begin
+  if not Assigned(FContaLogada) then
+    raise Exception.Create('Nenhuma conta carregada');
+  Result := FContaLogada;
+end;
+
+end.

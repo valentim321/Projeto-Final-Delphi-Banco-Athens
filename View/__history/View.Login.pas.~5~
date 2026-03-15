@@ -1,0 +1,43 @@
+unit View.Login;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
+  Vcl.Imaging.jpeg;
+
+type
+  TTfrmLogin = class(TForm)
+    pnlPrincipal: TPanel;
+    pnlPincipal: TPanel;
+    pbSingIn: TPaintBox;
+    pbCadastrar: TPaintBox;
+    pnlrodape: TPanel;
+    pnlRodapeName: TPanel;
+    pnllog: TPanel;
+    imgLogo: TImage;
+    lblNomeBanco: TLabel;
+    lblNomeBanco2: TLabel;
+    pnlLogin: TPanel;
+    lblLogin: TLabel;
+    pnlUser: TPanel;
+    shpUser: TShape;
+    edtUser: TEdit;
+    pnlPassword: TPanel;
+    shpPassword: TShape;
+    edtPassword: TEdit;
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+  end;
+
+var
+  TfrmLogin: TTfrmLogin;
+
+implementation
+
+{$R *.dfm}
+
+end.

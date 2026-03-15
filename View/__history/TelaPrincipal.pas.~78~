@@ -1,0 +1,411 @@
+unit TelaPrincipal;
+
+interface
+
+uses
+  Model.Tarefa, Model.SubTarefa, Model.FiltroTarefa, TelaCadastroSubTarefa,
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.StdCtrls, Vcl.DBCGrids, Vcl.DBCtrls, Data.DB, Vcl.Grids, Vcl.DBGrids, Vcl.WinXPickers,
+  Vcl.ComCtrls, Vcl.Imaging.pngimage, Vcl.ExtDlgs, Datasnap.DBClient;
+
+type
+  TfrmTelaPrincipal = class(TForm)
+    pnlLateral: TPanel;
+    pnlPrincipal: TPanel;
+    pnlFiltros: TPanel;
+    pnlTarefas: TPanel;
+    pnlSubTarefas: TPanel;
+    pnlTarefaBotoes: TPanel;
+    btnTarefaAdicionar: TButton;
+    btnTarefaExcluir: TButton;
+    btnTarefaEditar: TButton;
+    lstTarefas: TListView;
+    pnlTarefa: TPanel;
+    imgTarefaAux: TImage;
+    lblTarefaDescricao: TLabel;
+    lblTarefaData: TLabel;
+    imgTarefa: TImage;
+    btnTarefaImagem: TButton;
+    edtTarefaDescricao: TEdit;
+    edtTarefaData: TDateTimePicker;
+    chkTarefaConcluido: TCheckBox;
+    btnOK: TButton;
+    btnCancelar: TButton;
+    dlgImagem: TOpenPictureDialog;
+    grdSubTarefas: TDBGrid;
+    cdsSubTarefas: TClientDataSet;
+    pnlSubTarefaBotoes: TPanel;
+    btnSubTarefaAdicionar: TButton;
+    btnSubTarefaExcluir: TButton;
+    btnSubTarefaEditar: TButton;
+    dtsSubTarefas: TDataSource;
+    cdsSubTarefasId: TIntegerField;
+    cdsSubTarefasIdTarefa: TIntegerField;
+    cdsSubTarefasDescricao: TStringField;
+    cdsSubTarefasCategoria: TStringField;
+    edtFiltroPorTrecho: TEdit;
+    rgpFiltroMarcados: TRadioGroup;
+    rgpFiltroPeriodos: TRadioGroup;
+    lblRemoverFiltros: TLabel;
+    procedure btnTarefaAdicionarClick(Sender: TObject);
+    procedure btnTarefaEditarClick(Sender: TObject);
+    procedure btnOKClick(Sender: TObject);
+    procedure btnCancelarClick(Sender: TObject);
+    procedure lstTarefasSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+    procedure btnTarefaExcluirClick(Sender: TObject);
+    procedure btnTarefaImagemClick(Sender: TObject);
+    procedure dtsSubTarefasDataChange(Sender: TObject; Field: TField);
+    procedure btnSubTarefaAdicionarClick(Sender: TObject);
+    procedure btnSubTarefaEditarClick(Sender: TObject);
+    procedure btnSubTarefaExcluirClick(Sender: TObject);
+    procedure ObterTarefasFiltradas(Sender: TObject);
+    procedure lblRemoverFiltrosClick(Sender: TObject);
+  private
+    { Private declarations }
+    FId: Integer;
+    procedure HabilitarDesabilitarTelaTarefa(Habilitar: Boolean);
+    procedure HabilitarDesabilitarBotoesTarefa(Habilitar: Boolean);
+    procedure HabilitarDesabilitarBotoesSubTarefa();
+    procedure LimparTelaTarefa;
+    procedure PreencherTelaTarefa(tarefa: TTarefaModel);
+    procedure PreencherImagemTelaTarefa(tarefa: TTarefaModel);
+    procedure PreencherSubTarefas(tarefa: TTarefaModel);
+    procedure Salvar;
+    procedure SalvarSubTarefas(Tarefa: TTarefaModel);
+    function ObterSubTarefa(Descricao, Categoria: string): TSubTarefaModel;
+    procedure AdicionarSubTarefa(SubTarefa: TSubTarefaModel);
+    procedure EditarSubTarefa(SubTarefa: TSubTarefaModel);
+    procedure ExcluirSubTarefa;
+    procedure RemoverFiltros;
+    procedure ExibirRemoverLink;
+    function ObterFiltro: TFiltroTarefaModel;
+  public
+    { Public declarations }
+  end;
+
+var
+  frmTelaPrincipal: TfrmTelaPrincipal;
+
+implementation
+
+{$R *.dfm}
+
+uses
+  Factory.Tarefa,
+  Controller.Tarefa;
+
+var
+  FController: TTarefaController;
+
+procedure TfrmTelaPrincipal.FormCreate(Sender: TObject);
+begin
+  FController := TTarefaFactory.CriarController(Self);
+  cdsSubTarefas.CreateDataSet;
+end;
+
+procedure TfrmTelaPrincipal.FormDestroy(Sender: TObject);
+begin
+  FController.Free;
+end;
+
+procedure TfrmTelaPrincipal.FormShow(Sender: TObject);
+begin
+  FController.ObterTarefas;
+end;
+
+procedure TfrmTelaPrincipal.btnTarefaAdicionarClick(Sender: TObject);
+begin
+  // Atributo deve ser declarado em private
+  FId := 0;
+  LimparTelaTarefa;
+  HabilitarDesabilitarTelaTarefa(True);
+end;
+
+procedure TfrmTelaPrincipal.btnTarefaEditarClick(Sender: TObject);
+begin
+  HabilitarDesabilitarTelaTarefa(True);
+end;
+
+procedure TfrmTelaPrincipal.btnTarefaExcluirClick(Sender: TObject);
+begin
+  FController.Excluir(FId);
+  FController.ObterTarefas;
+end;
+
+procedure TfrmTelaPrincipal.btnTarefaImagemClick(Sender: TObject);
+begin
+  if dlgImagem.Execute then
+    imgTarefa.Picture.LoadFromFile(dlgImagem.FileName);
+end;
+
+procedure TfrmTelaPrincipal.dtsSubTarefasDataChange(Sender: TObject; Field: TField);
+begin
+  HabilitarDesabilitarBotoesSubTarefa();
+end;
+
+procedure TfrmTelaPrincipal.btnCancelarClick(Sender: TObject);
+begin
+  lstTarefas.SetFocus;
+  HabilitarDesabilitarTelaTarefa(False);
+end;
+
+procedure TfrmTelaPrincipal.btnOKClick(Sender: TObject);
+begin
+  Salvar;
+  lstTarefas.SetFocus;
+  HabilitarDesabilitarTelaTarefa(False);
+end;
+
+procedure TfrmTelaPrincipal.Salvar;
+begin
+  var tarefa := TTarefaModel.Create;
+  tarefa.Id := FId;
+  tarefa.Descricao := edtTarefaDescricao.Text;
+  tarefa.DataLimite := edtTarefaData.DateTime;
+  tarefa.Concluida := chkTarefaConcluido.Checked;
+
+  if (Assigned(imgTarefa.Picture.Graphic)) and (not imgTarefa.Picture.Graphic.Empty) then
+    imgTarefa.Picture.Graphic.SaveToStream(tarefa.Imagem);
+
+  SalvarSubTarefas(tarefa);
+
+  try
+    FController.Salvar(tarefa);
+    FController.ObterTarefas;
+  except
+    on E: Exception do
+    begin
+      ShowMessage(E.Message);
+      Abort;
+    end;
+  end;
+end;
+
+procedure TfrmTelaPrincipal.SalvarSubTarefas(Tarefa: TTarefaModel);
+begin
+  cdsSubTarefas.First;
+
+  while not cdsSubTarefas.Eof do
+  begin
+    var SubTarefa := ObterSubTarefa(cdsSubTarefasDescricao.AsString,
+      cdsSubTarefasCategoria.AsString);
+    SubTarefa.Id := cdsSubTarefasId.AsInteger;
+    SubTarefa.IdTarefa := cdsSubTarefasIdTarefa.AsInteger;
+
+    Tarefa.SubTarefas.Add(SubTarefa);
+
+    cdsSubTarefas.Next;
+  end;
+end;
+
+procedure TfrmTelaPrincipal.HabilitarDesabilitarTelaTarefa(Habilitar: Boolean);
+begin
+  edtTarefaDescricao.Enabled := Habilitar;
+  edtTarefaData.Enabled := Habilitar;
+  chkTarefaConcluido.Enabled := Habilitar;
+  btnTarefaImagem.Enabled := Habilitar;
+  btnOK.Enabled := Habilitar;
+  btnCancelar.Enabled := Habilitar;
+  HabilitarDesabilitarBotoesSubTarefa();
+end;
+
+procedure TfrmTelaPrincipal.HabilitarDesabilitarBotoesTarefa(Habilitar: Boolean);
+begin
+  btnTarefaEditar.Enabled := Habilitar;
+  btnTarefaExcluir.Enabled := Habilitar;
+end;
+
+procedure TfrmTelaPrincipal.HabilitarDesabilitarBotoesSubTarefa();
+begin
+  btnSubTarefaAdicionar.Enabled := btnOK.Enabled;
+  btnSubTarefaEditar.Enabled := btnOK.Enabled and (not cdsSubTarefas.IsEmpty);
+  btnSubTarefaExcluir.Enabled := btnOK.Enabled and (not cdsSubTarefas.IsEmpty);
+end;
+
+procedure TfrmTelaPrincipal.LimparTelaTarefa;
+begin
+  edtTarefaDescricao.Clear;
+  edtTarefaData.DateTime := Date;
+  chkTarefaConcluido.Checked := False;
+  imgTarefa.Picture.Graphic := nil;
+end;
+
+procedure TfrmTelaPrincipal.lstTarefasSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+begin
+  var itemValido := Assigned(Item.Data);
+
+  HabilitarDesabilitarBotoesTarefa(itemValido);
+
+  if (not itemValido) then
+    Exit;
+
+  var tarefa := TTarefaModel(item.Data);
+  PreencherTelaTarefa(tarefa);
+end;
+
+procedure TfrmTelaPrincipal.PreencherTelaTarefa(tarefa: TTarefaModel);
+begin
+  FId := tarefa.Id;
+  edtTarefaDescricao.Text := tarefa.Descricao;
+  edtTarefaData.DateTime := tarefa.DataLimite;
+  chkTarefaConcluido.Checked := tarefa.Concluida;
+
+  PreencherImagemTelaTarefa(tarefa);
+  PreencherSubTarefas(tarefa);
+end;
+
+procedure TfrmTelaPrincipal.PreencherImagemTelaTarefa(tarefa: TTarefaModel);
+begin
+  if (Assigned(tarefa.Imagem)) and (tarefa.Imagem.Size > 0) then
+  begin
+    tarefa.Imagem.Position := 0;
+    var png := TPngImage.Create;
+    try
+      png.LoadFromStream(tarefa.Imagem);
+      imgTarefa.Picture.Assign(png);
+    finally
+      png.Free;
+    end;
+  end
+  else
+    imgTarefa.Picture := nil;
+end;
+
+procedure TfrmTelaPrincipal.PreencherSubTarefas(tarefa: TTarefaModel);
+begin
+  cdsSubTarefas.EmptyDataSet;
+
+  for var SubTarefa in tarefa.SubTarefas do
+  begin
+    cdsSubTarefas.Append;
+    cdsSubTarefasId.AsInteger := SubTarefa.Id;
+    cdsSubTarefasIdTarefa.AsInteger := SubTarefa.IdTarefa;
+    cdsSubTarefasDescricao.AsString := SubTarefa.Descricao;
+    cdsSubTarefasCategoria.AsString := SubTarefa.Categoria;
+    cdsSubTarefas.Post;
+  end;
+end;
+
+procedure TfrmTelaPrincipal.btnSubTarefaAdicionarClick(Sender: TObject);
+begin
+  frmTelaCadastroSubTarefa := TfrmTelaCadastroSubTarefa.Create(Self);
+  try
+    if (frmTelaCadastroSubTarefa.ShowModal = mrOk) then
+    begin
+      var SubTarefa := ObterSubTarefa(frmTelaCadastroSubTarefa.edtDescricao.Text,
+        frmTelaCadastroSubTarefa.cbbCategoria.Text);
+      AdicionarSubTarefa(SubTarefa);
+    end;
+  finally
+    frmTelaCadastroSubTarefa.Free;
+  end;
+end;
+
+procedure TfrmTelaPrincipal.btnSubTarefaEditarClick(Sender: TObject);
+begin
+  frmTelaCadastroSubTarefa := TfrmTelaCadastroSubTarefa.Create(Self);
+  try
+    frmTelaCadastroSubTarefa.edtDescricao.Text := cdsSubTarefasDescricao.AsString;
+    frmTelaCadastroSubTarefa.cbbCategoria.ItemIndex :=
+      frmTelaCadastroSubTarefa.cbbCategoria.Items.IndexOf(cdsSubTarefasCategoria.AsString);
+
+    if (frmTelaCadastroSubTarefa.ShowModal = mrOk) then
+    begin
+      var SubTarefa := ObterSubTarefa(frmTelaCadastroSubTarefa.edtDescricao.Text,
+        frmTelaCadastroSubTarefa.cbbCategoria.Text);
+      EditarSubTarefa(SubTarefa);
+    end;
+  finally
+    frmTelaCadastroSubTarefa.Free;
+  end;
+end;
+
+procedure TfrmTelaPrincipal.btnSubTarefaExcluirClick(Sender: TObject);
+begin
+  ExcluirSubTarefa;
+end;
+
+function TfrmTelaPrincipal.ObterSubTarefa(Descricao, Categoria: string): TSubTarefaModel;
+begin
+  var SubTarefa := TSubTarefaModel.Create;
+  SubTarefa.Descricao := Descricao;
+  SubTarefa.Categoria := Categoria;
+
+  Result := SubTarefa;
+end;
+
+procedure TfrmTelaPrincipal.AdicionarSubTarefa(SubTarefa: TSubTarefaModel);
+begin
+  cdsSubTarefas.Append;
+  cdsSubTarefasDescricao.AsString := SubTarefa.Descricao;
+  cdsSubTarefasCategoria.AsString := SubTarefa.Categoria;
+  cdsSubTarefas.Post;
+end;
+
+procedure TfrmTelaPrincipal.EditarSubTarefa(SubTarefa: TSubTarefaModel);
+begin
+  if (not cdsSubTarefas.IsEmpty) then
+  begin
+    cdsSubTarefas.Edit;
+    cdsSubTarefasDescricao.AsString := SubTarefa.Descricao;
+    cdsSubTarefasCategoria.AsString := SubTarefa.Categoria;
+    cdsSubTarefas.Post;
+  end;
+end;
+
+procedure TfrmTelaPrincipal.ExcluirSubTarefa;
+begin
+  if (not cdsSubTarefas.IsEmpty) then
+    cdsSubTarefas.Delete;
+end;
+
+procedure TfrmTelaPrincipal.lblRemoverFiltrosClick(Sender: TObject);
+begin
+  RemoverFiltros;
+end;
+
+procedure TfrmTelaPrincipal.RemoverFiltros;
+begin
+  edtFiltroPorTrecho.Clear;
+  rgpFiltroMarcados.ItemIndex := -1;
+  rgpFiltroPeriodos.ItemIndex := -1;
+
+  ExibirRemoverLink;
+end;
+
+procedure TfrmTelaPrincipal.ExibirRemoverLink;
+begin
+  var exibir := (edtFiltroPorTrecho.Text <> '')
+    or (rgpFiltroMarcados.ItemIndex > -1)
+    or (rgpFiltroPeriodos.ItemIndex > -1);
+
+  lblRemoverFiltros.Visible := exibir;
+end;
+
+procedure TfrmTelaPrincipal.ObterTarefasFiltradas(Sender: TObject);
+begin
+  var filtro := ObterFiltro;
+  try
+    FController.ObterTarefasFiltradas(filtro);
+    ExibirRemoverLink;
+  finally
+    filtro.Free;
+  end;
+end;
+
+function TfrmTelaPrincipal.ObterFiltro: TFiltroTarefaModel;
+begin
+  Result := TFiltroTarefaModel.Create;
+
+  Result.Concluidas := rgpFiltroMarcados.ItemIndex = 0;
+  Result.Pendentes := rgpFiltroMarcados.ItemIndex = 1;
+
+  Result.Hoje := rgpFiltroPeriodos.ItemIndex = 0;
+  Result.EstaSemana := rgpFiltroPeriodos.ItemIndex = 1;
+  Result.EsteMes := rgpFiltroPeriodos.ItemIndex = 2;
+end;
+
+end.

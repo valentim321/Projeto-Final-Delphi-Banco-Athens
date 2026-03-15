@@ -1,0 +1,119 @@
+unit View.Dashboard;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes,
+  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.StdCtrls,
+  Vcl.Grids, Banking.Interfaces; // Importa Banking.Interfaces para acessar a interface IBankingView
+
+type
+  TfrmDashboard = class(TForm, IBankingView)
+    // --- Componentes Visuais (Mapeados do DFM) ---
+    pnlTopCards: TPanel;
+
+    // Cards de Resumo
+    pnlCardSaldo: TPanel;
+    lblTitSaldo: TLabel;
+    lblValSaldo: TLabel;
+    btnToggleSaldo: TButton; // Bot�o de "olho" para esconder saldo
+
+    pnlCardFatura: TPanel;
+    lblTitFatura: TLabel;
+    lblValFatura: TLabel;
+    shpProgressBarFatura: TShape; // Simula a barra de progresso da fatura
+
+    pnlCardInvestimentos: TPanel;
+    lblTitInvest: TLabel;
+    lblValInvest: TLabel;
+
+    // Lista de Lan�amentos Recentes
+    pnlLancamentos: TPanel;
+    lblTitLancamentos: TLabel;
+    strGridRecentes: TStringGrid;
+
+    procedure btnToggleSaldoClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+  private
+    FSaldoOculto: Boolean;
+    FSaldoAtual: Double;
+
+    // Implementa��o da interface IBankingView
+    procedure AtualizarDados;
+    procedure CarregarLancamentosRecentes;
+    procedure DesenharGridRecentes;
+  public
+  end;
+
+var
+  frmDashboard: TfrmDashboard;
+
+implementation
+
+{$R *.dfm}
+
+{ TfrmDashboard }
+
+procedure TfrmDashboard.FormCreate(Sender: TObject);
+begin
+  FSaldoOculto := False;
+  FSaldoAtual := 45289.00; // Mock de dados
+
+  // Configura��o visual do Grid simulando Web
+  strGridRecentes.FixedCols := 0;
+  strGridRecentes.FixedRows := 1;
+  strGridRecentes.ScrollBars := ssVertical;
+  strGridRecentes.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect];
+  strGridRecentes.DrawingStyle := gdsClassic;
+end;
+
+procedure TfrmDashboard.AtualizarDados;
+begin
+  // M�todo chamado pelo Main Form quando esta view for ativada
+  lblValSaldo.Caption := FormatFloat('R$ ,0.00', FSaldoAtual);
+  lblValFatura.Caption := 'R$ 3.420,50';
+  lblValInvest.Caption := 'R$ 128.500,00';
+
+  CarregarLancamentosRecentes;
+end;
+
+procedure TfrmDashboard.CarregarLancamentosRecentes;
+begin
+  // Mock de dados para os lan�amentos recentes
+  strGridRecentes.RowCount := 5;
+  strGridRecentes.ColCount := 4;
+
+  // Cabe�alho
+  strGridRecentes.Cells[0, 0] := 'Data';
+  strGridRecentes.Cells[1, 0] := 'Descri��o';
+  strGridRecentes.Cells[2, 0] := 'Tipo';
+  strGridRecentes.Cells[3, 0] := 'Valor';
+
+  // Linhas
+  strGridRecentes.Cells[0, 1] := '07/03'; strGridRecentes.Cells[1, 1] := 'PIX Recebido - Jo�o Silva'; strGridRecentes.Cells[2, 1] := 'C'; strGridRecentes.Cells[3, 1] := 'R$ 1.250,00';
+  strGridRecentes.Cells[0, 2] := '06/03'; strGridRecentes.Cells[1, 2] := 'Pagamento Boleto - Energia'; strGridRecentes.Cells[2, 2] := 'D'; strGridRecentes.Cells[3, 2] := '-R$ 245,30';
+  strGridRecentes.Cells[0, 3] := '05/03'; strGridRecentes.Cells[1, 3] := 'Compra Cart�o - Supermercado'; strGridRecentes.Cells[2, 3] := 'D'; strGridRecentes.Cells[3, 3] := '-R$ 480,00';
+  strGridRecentes.Cells[0, 4] := '05/03'; strGridRecentes.Cells[1, 4] := 'Transfer�ncia TED - Maria Souza'; strGridRecentes.Cells[2, 4] := 'D'; strGridRecentes.Cells[3, 4] := '-R$ 1.500,00';
+
+  DesenharGridRecentes;
+end;
+
+procedure TfrmDashboard.DesenharGridRecentes;
+begin
+  // Ajuste autom�tico de largura das colunas
+  strGridRecentes.ColWidths[0] := 80;
+  strGridRecentes.ColWidths[1] := 300;
+  strGridRecentes.ColWidths[2] := 50;
+  strGridRecentes.ColWidths[3] := 100;
+end;
+
+procedure TfrmDashboard.btnToggleSaldoClick(Sender: TObject);
+begin
+  FSaldoOculto := not FSaldoOculto;
+  if FSaldoOculto then
+    lblValSaldo.Caption := 'R$ �������'
+  else
+    lblValSaldo.Caption := FormatFloat('R$ ,0.00', FSaldoAtual);
+end;
+
+end.

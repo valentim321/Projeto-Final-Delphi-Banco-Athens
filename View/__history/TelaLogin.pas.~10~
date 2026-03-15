@@ -1,0 +1,266 @@
+﻿unit TelaLogin;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes,
+  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.StdCtrls,
+  Vcl.Buttons, Vcl.Imaging.pngimage, Vcl.Imaging.jpeg;
+
+
+type
+  TTelaDeLogin = class(TForm)
+    pnlPincipal: TPanel;
+    pnlrodape: TPanel;
+    pnllog: TPanel;
+    pnlRodapeName: TPanel;
+    pnlLogin: TPanel;
+    lblLogin: TLabel;
+    pnlUser: TPanel;
+    pnlPassword: TPanel;
+    shpUser: TShape;
+    shpPassword: TShape;
+    edtUser: TEdit;
+    edtPassword: TEdit;
+    imgLogo: TImage;
+    pbSingIn: TPaintBox;
+    pbCadastrar: TPaintBox;
+    lblNomeBanco: TLabel;
+    lblNomeBanco2: TLabel;
+
+
+    procedure ManipularStyleLogin;
+    procedure MakeRounded(Control: TWinControl; Radius: Integer = 20);
+    procedure Limpar(sender: TObject);
+    procedure FormActivate(Sender: TObject);
+    procedure pbSingInPaint(Sender: TObject);
+    procedure pbCadastrarPaint(Sender: TObject);
+    procedure FormShow(Sender: TObject);
+    procedure pbCadastrarClick(Sender: TObject);
+//    procedure pbSingInClick(Sender: TObject);
+    procedure edtPasswordKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure edtUserKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure pbSingInClick(Sender: TObject);
+
+  private
+  //  procedure ExibirTelaCadastro;
+ //   procedure ExibirTelaPrincipal;
+      procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure DrawButton(PaintBox: TPaintBox; const Texto: string);
+    procedure SetupUI;
+  public
+  end;
+
+var
+  TelaDeLogin: TTelaDeLogin;
+  FFirstActivate: Boolean;
+
+implementation
+
+{$R *.dfm}
+
+
+procedure TTelaDeLogin.FormShow(Sender: TObject);
+begin
+  SetupUI;
+  FFirstActivate := True;
+end;
+
+procedure TTelaDeLogin.SetupUI;
+begin
+  ManipularStyleLogin;
+
+  MakeRounded(pnlPassword, 15);
+  MakeRounded(pnlUser, 15);
+
+  pnlUser.TabStop := False;
+  pnlPassword.TabStop := False;
+end;
+
+
+procedure TTelaDeLogin.DrawButton(PaintBox: TPaintBox; const Texto: string);
+var
+  Rect: TRect;
+  Flags: Integer;
+begin
+  Rect := PaintBox.ClientRect;
+
+  PaintBox.Canvas.Brush.Color := TColor(RGB(85, 140, 255));
+  PaintBox.Canvas.Pen.Color := PaintBox.Canvas.Brush.Color;
+
+  PaintBox.Canvas.RoundRect(Rect.Left, Rect.Top, Rect.Right, Rect.Bottom, 20, 20);
+
+  PaintBox.Canvas.Font.Color := clWhite;
+  PaintBox.Canvas.Font.Size := 14;
+
+  Flags := DT_CENTER or DT_VCENTER or DT_SINGLELINE;
+
+  DrawText(PaintBox.Canvas.Handle, PChar(Texto), Length(Texto), Rect, Flags);
+end;
+
+procedure TTelaDeLogin.EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key <> VK_RETURN then
+    Exit;
+
+  Key := 0;
+
+  if Sender = edtUser then
+    edtPassword.SetFocus
+  else
+  //if Sender = edtPassword then
+  //  pbSingInClick(pbSingIn);
+end;
+
+procedure TTelaDeLogin.edtPasswordKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+  end;
+end;
+
+procedure TTelaDeLogin.edtUserKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+  end;
+end;
+
+//procedure TTelaDeLogin.ExibirTelaCadastro;
+//var
+//  frmTelaCadastroDeConta: TfrmTelaCadastrarConta;
+//begin
+//  frmTelaCadastroDeConta:= TfrmTelaCadastrarConta.Create(nil);
+//  try
+//    frmTelaCadastroDeConta.ShowModal
+//  finally
+//    frmTelaCadastroDeConta.Free;
+//  end;
+//end;
+
+//procedure TTelaDeLogin.ExibirTelaPrincipal;
+//begin
+//  frmTelaPrincipal:= TfrmTelaPrincipal.Create(nil);
+//  frmTelaPrincipal.Show;
+//end;
+
+procedure TTelaDeLogin.FormActivate(Sender: TObject);
+begin
+  if FFirstActivate then
+  begin
+    FFirstActivate := False;
+    pnlPincipal.SetFocus;
+  end;
+end;
+
+procedure TTelaDeLogin.Limpar(Sender: TObject);
+var
+  Edit: TEdit;
+begin
+  if not (Sender is TEdit) then
+    Exit;
+
+  Edit := Sender as TEdit;
+
+  if (Edit = edtUser) and (Edit.Text = 'User') then
+  begin
+    Edit.Text := '';
+    Edit.Font.Color := clBlack;
+  end;
+
+  if (Edit = edtPassword) and (Edit.Text = 'Password') then
+  begin
+    Edit.Text := '';
+    edtPassword.PasswordChar := '*';
+    Edit.Font.Color := clBlack;
+  end;
+end;
+
+procedure TTelaDeLogin.MakeRounded(Control: TWinControl; Radius: Integer = 20);
+var
+  R: TRect;
+  Rgn: HRGN;
+begin
+  if not Assigned(Control) then Exit;
+  R := Control.ClientRect;
+  Rgn := CreateRoundRectRgn(R.Left, R.Top, R.Right, R.Bottom, Radius, Radius);
+  SetWindowRgn(Control.Handle, Rgn, True);
+  Control.Invalidate;
+end;
+
+procedure TTelaDeLogin.ManipularStyleLogin;
+begin
+  LblLogin.Caption := 'Login';
+  LblLogin.Font.Name := 'Segoe UI Semibold';
+  LblLogin.Font.Size := 32;
+  LblLogin.Font.Color := clWhite;
+  LblLogin.Alignment := taCenter;
+  LblLogin.AutoSize := False;
+  LblLogin.Transparent := True;
+end;
+
+
+procedure TTelaDeLogin.pbCadastrarClick(Sender: TObject);
+begin
+ // ExibirTelaCadastro;
+end;
+
+procedure TTelaDeLogin.pbSinprocedure TTelaDeLogin.pbSingInClick(Sender: TObject);
+begin
+
+end;
+
+gInPaint(Sender: TObject);
+begin
+  DrawButton(pbSingIn, 'Sign In');
+end;
+
+procedure TTelaDeLogin.pbCadastrarPaint(Sender: TObject);
+begin
+  DrawButton(pbCadastrar, 'Register');
+end;
+
+//procedure TTelaDeLogin.pbSingInClick(Sender: TObject);
+//var
+//  Conta: TContaBancaria;
+//begin
+//  try
+//    // Tenta autenticar
+//    UsuarioLogado := UsuarioService.Autenticar(edtUser.Text, edtPassword.Text);
+//  except
+//    on E: Exception do
+//    begin
+//      ShowMessage('Usu�rio ou senha inv�lidos.');
+//      Exit;
+//    end;
+//  end;
+//  ContaLogada := nil;
+//
+//  for Conta in ListaContas do
+//begin
+//  if Conta.IdUsuario = UsuarioLogado.Id then
+//  begin
+//    ContaLogada := Conta;
+//    Break;
+//  end;
+//end;
+//
+//  if not Assigned(ContaLogada) then
+//  begin
+//    ShowMessage('Login n�o efetuado, nenhuma conta vinculada foi encontrada. Verifique!');
+//    Exit;
+//  end;
+//
+//  ShowMessage('Login efetuado com sucesso!');
+//  ExibirTelaPrincipal;
+//  Self.Hide;
+//end;
+
+
+end.

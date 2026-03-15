@@ -1,0 +1,7 @@
+unit Banking.Interfaces;
+
+interface
+
+implementation
+
+end.

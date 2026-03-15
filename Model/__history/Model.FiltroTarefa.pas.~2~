@@ -1,0 +1,25 @@
+unit Model.FiltroTarefa;
+
+interface
+
+type
+  TFiltroTarefaModel = class
+  private
+    FTrecho: string;
+    FConcluidas: Boolean;
+    FPendentes: Boolean;
+    FHoje: Boolean;
+    FEstaSemana: Boolean;
+    FEsteMes: Boolean;
+  public
+    property Trecho: string read FTrecho write FTrecho;
+    property Concluidas: Boolean read FConcluidas write FConcluidas;
+    property Pendentes: Boolean read FPendentes write FPendentes;
+    property Hoje: Boolean read FHoje write FHoje;
+    property EstaSemana: Boolean read FEstaSemana write FEstaSemana;
+    property EsteMes: Boolean read FEsteMes write FEsteMes;
+  end;
+
+implementation
+
+end.

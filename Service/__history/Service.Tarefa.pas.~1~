@@ -1,0 +1,51 @@
+unit Service.Tarefa;
+
+interface
+
+uses
+  Generics.Collections,
+  Model.Tarefa,
+  Repository.Tarefa;
+
+type
+  ITarefaService = interface
+    function ObterTarefas: TObjectList<TTarefaModel>;
+    procedure Salvar(tarefa: TTarefaModel);
+    procedure Excluir(id: Integer);
+  end;
+
+  TTarefaService = class(TInterfacedObject, ITarefaService)
+  private
+    FRepository: ITarefaRepository;
+  public
+    constructor Create(repository: ITarefaRepository);
+    function ObterTarefas: TObjectList<TTarefaModel>;
+    procedure Salvar(tarefa: TTarefaModel);
+    procedure Excluir(id: Integer);
+  end;
+
+implementation
+
+{ TTarefaService }
+
+constructor TTarefaService.Create(repository: ITarefaRepository);
+begin
+  FRepository := repository;
+end;
+
+function TTarefaService.ObterTarefas: TObjectList<TTarefaModel>;
+begin
+  Result := FRepository.ObterTarefas;
+end;
+
+procedure TTarefaService.Salvar(tarefa: TTarefaModel);
+begin
+  FRepository.Salvar(tarefa);
+end;
+
+procedure TTarefaService.Excluir(id: Integer);
+begin
+  FRepository.Excluir(id);
+end;
+
+end.

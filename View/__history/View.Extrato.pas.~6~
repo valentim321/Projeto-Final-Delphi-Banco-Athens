@@ -1,0 +1,198 @@
+﻿unit View.Extrato;
+
+interface
+
+uses
+  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes,
+  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
+  Vcl.Grids, Banking.Interfaces;
+
+type
+  TfrmExtrato = class(TForm, IBankingView)
+    pnlFiltros: TPanel;
+    lblPeriodo: TLabel;
+    cbbPeriodo: TComboBox;
+    lblTipoLancamento: TLabel;
+    cbbTipoLancamento: TComboBox;
+    btnFiltrar: TButton;
+    btnExportarPDF: TButton;
+    pnlGridContainer: TPanel;
+    lblTituloGrid: TLabel;
+    dbgExtrato: TStringGrid;
+    procedure FormCreate(Sender: TObject);
+    procedure btnFiltrarClick(Sender: TObject);
+    procedure btnExportarPDFClick(Sender: TObject);
+    procedure dbgExtratoDrawCell(Sender: TObject; ACol, ARow: Integer;
+      Rect: TRect; State: TGridDrawState);
+  private
+    procedure AtualizarDados;
+    procedure CarregarMockExtrato;
+    procedure ConfigurarGrid;
+  public
+  end;
+
+var
+  frmExtrato: TfrmExtrato;
+
+implementation
+
+{$R *.dfm}
+
+procedure TfrmExtrato.FormCreate(Sender: TObject);
+begin
+  ConfigurarGrid;
+
+  cbbPeriodo.Items.Clear;
+  cbbPeriodo.Items.Add('Felipe Últimos 7 dias');
+  cbbPeriodo.Items.Add('Últimos 15 dias');
+  cbbPeriodo.Items.Add('Últimos 30 dias');
+  cbbPeriodo.Items.Add('Mês atual');
+  cbbPeriodo.Items.Add('Personalizado...');
+  cbbPeriodo.ItemIndex := 2;
+  
+  cbbTipoLancamento.Items.Clear;
+  cbbTipoLancamento.Items.Add('Todos os lançamentos');
+  cbbTipoLancamento.Items.Add('Apenas Entradas');
+  cbbTipoLancamento.Items.Add('Apenas Saídas');
+  cbbTipoLancamento.ItemIndex := 0;
+  
+  AtualizarDados;
+end;
+
+procedure TfrmExtrato.ConfigurarGrid;
+begin
+  dbgExtrato.FixedCols := 0;
+  dbgExtrato.FixedRows := 1;
+  dbgExtrato.ColCount := 5;
+  dbgExtrato.RowCount := 7;
+  dbgExtrato.Options := [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect];
+  dbgExtrato.DefaultRowHeight := 40;
+  
+  // Larguras das colunas
+  dbgExtrato.ColWidths[0] := 100;  // Data
+  dbgExtrato.ColWidths[1] := 100;  // Documento
+  dbgExtrato.ColWidths[2] := 350;  // Descrição
+  dbgExtrato.ColWidths[3] := 120;  // Valor
+  dbgExtrato.ColWidths[4] := 120;  // Saldo
+end;
+
+procedure TfrmExtrato.AtualizarDados;
+begin
+  CarregarMockExtrato;
+end;
+
+procedure TfrmExtrato.CarregarMockExtrato;
+begin
+  // Cabeçalhos
+  dbgExtrato.Cells[0, 0] := 'Data';
+  dbgExtrato.Cells[1, 0] := 'Documento';
+  dbgExtrato.Cells[2, 0] := 'Descrição';
+  dbgExtrato.Cells[3, 0] := 'Valor (R$)';
+  dbgExtrato.Cells[4, 0] := 'Saldo (R$)';
+
+  dbgExtrato.Cells[0, 1] := '07/03/2026';
+  dbgExtrato.Cells[1, 1] := '992834';
+  dbgExtrato.Cells[2, 1] := 'PIX Recebido - João Silva';
+  dbgExtrato.Cells[3, 1] := '1.250,00';
+  dbgExtrato.Cells[4, 1] := '45.289,00';
+  dbgExtrato.Objects[3, 1] := TObject(1);
+
+  dbgExtrato.Cells[0, 2] := '06/03/2026';
+  dbgExtrato.Cells[1, 2] := '110022';
+  dbgExtrato.Cells[2, 2] := 'Pagamento Boleto - Energia';
+  dbgExtrato.Cells[3, 2] := '-245,30';
+  dbgExtrato.Cells[4, 2] := '44.039,00';
+  dbgExtrato.Objects[3, 2] := TObject(0);
+
+  dbgExtrato.Cells[0, 3] := '05/03/2026';
+  dbgExtrato.Cells[1, 3] := '440011';
+  dbgExtrato.Cells[2, 3] := 'Compra Cartão - Supermercado';
+  dbgExtrato.Cells[3, 3] := '-480,00';
+  dbgExtrato.Cells[4, 3] := '44.284,30';
+  dbgExtrato.Objects[3, 3] := TObject(0);
+  
+  // Linha 4 - Débito
+  dbgExtrato.Cells[0, 4] := '05/03/2026';
+  dbgExtrato.Cells[1, 4] := '883399';
+  dbgExtrato.Cells[2, 4] := 'Transferência TED - Maria Souza';
+  dbgExtrato.Cells[3, 4] := '-1.500,00';
+  dbgExtrato.Cells[4, 4] := '44.764,30';
+  dbgExtrato.Objects[3, 4] := TObject(0);
+  
+  // Linha 5 - Crédito
+  dbgExtrato.Cells[0, 5] := '01/03/2026';
+  dbgExtrato.Cells[1, 5] := '000000';
+  dbgExtrato.Cells[2, 5] := 'Rendimento Poupança';
+  dbgExtrato.Cells[3, 5] := '120,50';
+  dbgExtrato.Cells[4, 5] := '46.264,30';
+  dbgExtrato.Objects[3, 5] := TObject(1);
+  
+  // Linha 6 - Crédito
+  dbgExtrato.Cells[0, 6] := '28/02/2026';
+  dbgExtrato.Cells[1, 6] := '554433';
+  dbgExtrato.Cells[2, 6] := 'Pagamento de Salário';
+  dbgExtrato.Cells[3, 6] := '12.500,00';
+  dbgExtrato.Cells[4, 6] := '46.143,80';
+  dbgExtrato.Objects[3, 6] := TObject(1);
+end;
+
+
+procedure TfrmExtrato.dbgExtratoDrawCell(Sender: TObject; ACol, ARow: Integer;
+  Rect: TRect; State: TGridDrawState);
+var
+  Text: string;
+  IsCredit: Boolean;
+begin
+  Text := dbgExtrato.Cells[ACol, ARow];
+  
+  with dbgExtrato.Canvas do
+  begin
+    // Cor de fundo
+    if gdFixed in State then
+    begin
+      Brush.Color := $F0F0F0;
+      Font.Style := [fsBold];
+      Font.Color := $5F6368;
+    end
+    else if gdSelected in State then
+      Brush.Color := $FFF8F0
+    else
+      Brush.Color := clWhite;
+      
+    FillRect(Rect);
+    
+    // Colorir valores (coluna 3)
+    if (ACol = 3) and (ARow > 0) then
+    begin
+      IsCredit := Integer(dbgExtrato.Objects[ACol, ARow]) = 1;
+      if IsCredit then
+        Font.Color := $00AA00  // Verde para crédito
+      else
+        Font.Color := $0000CC;  // Vermelho para débito
+      Font.Style := [fsBold];
+    end;
+    
+    // Descrição em negrito
+    if (ACol = 2) and (ARow > 0) then
+      Font.Style := [fsBold];
+    
+    // Alinhar texto
+    if ACol >= 3 then
+      TextRect(Rect, Rect.Right - TextWidth(Text) - 10, Rect.Top + 12, Text)
+    else
+      TextRect(Rect, Rect.Left + 10, Rect.Top + 12, Text);
+  end;
+end;
+
+procedure TfrmExtrato.btnFiltrarClick(Sender: TObject);
+begin
+  ShowMessage('Filtro aplicado: ' + cbbPeriodo.Text + ' - ' + cbbTipoLancamento.Text);
+  AtualizarDados;
+end;
+
+procedure TfrmExtrato.btnExportarPDFClick(Sender: TObject);
+begin
+  ShowMessage('Funcionalidade de exportação PDF em desenvolvimento');
+end;
+
+end.
